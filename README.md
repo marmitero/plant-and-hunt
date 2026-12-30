@@ -1,6 +1,6 @@
-# Plant & Hunt · Windows x64 · 0.5.2a
+# Plant & Hunt · Windows x64 · 0.5.3
 
-[Baixar o jogo completo](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.2a.zip) · [Primeiros passos](LEIA-ME.txt) · [Guia da caverna](Guia-Lume.txt)
+[Baixar o jogo completo](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.3.zip) · [Primeiros passos](LEIA-ME.txt) · [Guia da caverna](Guia-Lume.txt)
 
 Extraia o ZIP inteiro em uma pasta nova com permissão de escrita. No Windows 10 ou 11, conecte os controles e abra **jogar.bat**. Na primeira execução, o atalho reúne os dois volumes de dados e extrai o motor localmente. Mantenha as pastas `motor` e `dados` ao lado do atalho. O jogo funciona offline.
 
