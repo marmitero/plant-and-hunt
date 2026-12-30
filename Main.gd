@@ -900,6 +900,11 @@ func avatar_checks():
 				if d!=3:fits=fits and model.parts(a,d,8,true)!=sprite
 			check(fits,"ombros, expressão e limites • "+Avatar.OPTIONS[0][width]+" • "+Avatar.OPTIONS[2][style])
 	var sample=Avatar.default_style(0)
+	var hair_layer=model.layers(sample,0,0).head
+	check(hair_layer.all(func(r):return r[1]>0),"sem segunda borda sobre a risca do cabelo")
+	check(hair_layer.any(func(r):return r[1]==11 and r[3]==Avatar.INK),"olhos mantêm contraste")
+	check(hair_layer.any(func(r):return r[1]==1 and r[3]!=Avatar.INK),"contorno pigmentado no cabelo")
+	check(model.layers(sample,0,0).feet.any(func(r):return r[3].a<1.),"borda leve nas botas")
 	for i in 9:
 		var ref=model.parts(sample,0,0,true)
 		var alt=sample.duplicate();alt[i]=(alt[i]+1)%Avatar.OPTIONS[i].size()
@@ -1089,7 +1094,7 @@ func surface_tests():
 	check(s.up and p.pageid=="paper" and b.pageid=="paper","classificados ao chegar")
 	play_tick(.04)
 	await frame("jornal")
-	var shapes=[Vector2(896,1344),Vector2(1792,1152),Vector2(1280,1120),Vector2(896,288),Vector2(896,192)]
+	var shapes=[Vector2(896,1344),Vector2(1792,1152),Vector2(1280,1120),Vector2(896,288),Vector2(896,192),Vector2(1792,576)]
 	for layer in shapes.size():check(View.SURROUND[layer].get_size()==shapes[layer],"camada exterior "+str(layer))
 	var morning=View.solar_vector(480)
 	var noon=View.solar_vector(720)
@@ -1116,11 +1121,22 @@ func surface_tests():
 			if mask & (1<<k):plots[[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT][k]]=true
 		check(View.plot_mask(plots,Vector2i.ZERO)==mask,"contorno do canteiro "+str(mask))
 	check(View.BUILDINGS.get_size()==Vector2(576,1008),"atlas da vila e da fazenda")
+	var facades=View.BUILDINGS.get_image()
+	var equal_edges=true
+	for y in 480:
+		for x in 576:
+			if facades.get_pixel(x,y).a!=facades.get_pixel(x,y+480).a:equal_edges=false;break
+	check(equal_edges,"mesma silhueta das fachadas de dia e à noite")
 	check(View.facade_id(7,false)==11 and View.facade_id(7,true)==7,"fases da banca")
 	for i in 11:
 		var at=t.ST[i]+Vector2i(0,1)
 		p.street=pos(at);p.zoneid=t.area(i);p.dir=Vector2i.UP
 		check(not t.blocked(at,p.zoneid) and t.near(p)==["site",i],"entrada de "+t.SITE[i])
+		check(not View.behind_facade(i,Vector2(0,16)) and View.behind_facade(i,Vector2(0,-12)),"soleira e oclusão de "+t.SITE[i])
+	var gate=Vector2i(224,96)
+	check(View.behind_props(gate,Vector2(41,13),1) and not View.behind_props(gate,Vector2(41,13),0),"pilar do Lume por lado")
+	check(not View.behind_props(gate,Vector2(41,20),1),"personagem na frente do pilar")
+	check(not View.behind_facade(6,Vector2(59,-92)) and View.behind_facade(11,Vector2(0,-12)),"quina do telhado e placa da banca")
 	p.street=pos(t.ST[0]+Vector2i(0,4));p.zoneid=0
 	command(-1,"down");command(-1,"use");command(-1,"use")
 	check(s.own and s.cash==60 and s.step==1 and b.menu==0,"escritura única")
@@ -1319,6 +1335,19 @@ func surface_tests():
 			p.route=j
 			await frame("predio"+str(i))
 			s.time=1200.;await frame("noite"+str(i));s.time=560.
+		if "--bases" in OS.get_cmdline_user_args():
+			var positions=t.np.duplicate()
+			for actor in t.np.size():t.np[actor]=Vector2(-200,-200)
+			for month in 4:
+				s.day=month*28+1
+				for j in 12:
+					var site=j if j<11 else 7
+					s.shops[0]=j==7
+					p.zoneid=t.area(site);p.route=site
+					p.street=pos(t.ST[site]+Vector2i(0,4))
+					await frame("base%d_%d"%[month,j])
+			t.np=positions
+			s.shops[0]=false;s.day=1
 		p.zoneid=1;p.route=6;p.street=pos(t.ST[6]+Vector2i(0,3))
 		for month in 4:
 			s.day=month*28+1;await frame("clima"+str(month))

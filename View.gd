@@ -132,7 +132,7 @@ func layer(runs,o,shift,tint):
 		rect(u.x+r[0]*z,u.y+r[1]*z,r[2]*z,z,r[3]*tint)
 func grip_px(o,hand,skin,glove):
 	var c=Color("ce7a41") if glove else skin
-	line_px(o,hand,hand,OUT,5)
+	line_px(o,hand,hand,OUT.lerp(c,.22),5)
 	line_px(o,hand,hand,c.lerp(Color("712838"),.45),3)
 	line_px(o,hand-Vector2.ONE,hand+Vector2(1,-1),c)
 	line_px(o,hand-Vector2(1,0),hand,c)
@@ -150,8 +150,9 @@ func arm(o,shoulder,hand,coat,skin,bend,armor):
 	var cloth=Color("829fbe") if armor else coat
 	var trim=Color("fcba49") if armor else Color("d2e9df")
 	# Outline starts inside the seam. The highlight covers the join with the collar.
-	line_px(o,shoulder.lerp(elbow,.42),elbow,OUT,6)
-	line_px(o,elbow,hand,OUT,5)
+	var seam=OUT.lerp(cloth,.26)
+	line_px(o,shoulder.lerp(elbow,.42),elbow,seam,6)
+	line_px(o,elbow,hand,seam,5)
 	line_px(o,shoulder,elbow,Color("364661") if armor else under,5)
 	line_px(o,shoulder+Vector2.UP,elbow+Vector2.UP,cloth,3)
 	line_px(o,shoulder+Vector2(0,-2),elbow+Vector2(0,-2),cloth.lerp(white,.49))
@@ -641,7 +642,7 @@ func title_menu():
 				for j in range(-3,4):rect(140-abs(j)*3,y-12+j*4,14-abs(j)*3,4,mint)
 			txt(178,y,["Jogar","Opções","Sair"][i],32,mint if i==g.selected else muted)
 			hit(112,y-42,370,58,i,"use")
-		txt(1232,682,"Plant & Hunt  •  0.5.1d",16,muted,2)
+		txt(1232,682,"Plant & Hunt  •  0.5.2a",16,muted,2)
 	else:
 		var page=g.screen
 		var header={"worlds":"Escolher mundo","people":"Personagem de J"+str(g.travelers.size()+1),"editor":"Criar personagem","new_world":"Criar mundo","controls":"Como jogar?","settings":"Opções"}[page]
@@ -1453,7 +1454,6 @@ func currents(m):
 		rect(v.x-2*z,v.y-z,5*z,z,Color("83e0da6b"))
 		rect(v.x+dir*3*z,v.y-z,z,z,Color("e4fcbea6"))
 const BUILDINGS=preload("res://arte/fachadas.png")
-const HEIGHTS=[143,127,131,126,117,135,126,109,120,136,76,48]
 const WIDTHS=[64,58,64,62,64,64,65,52,53,67,35,35]
 static func facade_id(i,stall):return 11 if i==7 and not stall else i
 func stamp_facade(v,k,sz,night=false,alpha=1.,rotor=-1):
@@ -1464,7 +1464,7 @@ func stamp_facade(v,k,sz,night=false,alpha=1.,rotor=-1):
 	dst.draw_texture_rect_region(BUILDINGS,target,Rect2(Vector2(sx,sy),b),Color(1.,1.,1.,alpha))
 	if g.capture:records.append(["B",target.position.x,target.position.y,sx,sy,target.size.x,target.size.y,alpha])
 # As camadas externas são registradas no pé da fachada, em píxeis do mundo.
-const SURROUND=[preload("res://arte/patios.png"),preload("res://arte/beirais.png"),preload("res://arte/sombras.png"),preload("res://arte/reflexos.png"),preload("res://arte/contato.png")]
+const SURROUND=[preload("res://arte/patios.png"),preload("res://arte/beirais.png"),preload("res://arte/sombras.png"),preload("res://arte/reflexos.png"),preload("res://arte/contato.png"),preload("res://arte/varandas.png")]
 const DRIP_LINE=[-54,-57,-58,-58,-51,-64,-48,-47,-54,-61,-42,-19]
 var sun_vector=Vector2.ZERO
 var sun_amount=0.
@@ -1535,14 +1535,54 @@ func eave_rain(pt,k):
 		if progress<1.:rect(tip.x,tip.y,z,z*2,Color("b3e5fbab"))
 		else:rect(tip.x-2*z,tip.y,4*z,z,Color("dffaff9e"))
 
+# Máscara da silhueta real, compartilhada pelas duas vistas. O recorte
+# acompanha o telhado e deixa de fora o céu e a sombra translúcida no piso.
+static var silhouettes:BitMap
+static func behind_facade(k,delta):
+	if delta.y>=0 or delta.y< -146 or abs(delta.x)>80:return false
+	if not silhouettes:
+		silhouettes=BitMap.new()
+		silhouettes.create_from_image_alpha(BUILDINGS.get_image(),.75)
+	for h in [6,17,26]:
+		for dx in [-5,0,5]:
+			var local=Vector2i(72+roundi(delta.x)+dx,146+roundi(delta.y)-h)
+			if Rect2i(0,0,144,160).has_point(local) and silhouettes.get_bitv(local+Vector2i(k%4*144,k/4*160)):
+				return true
+	return false
+
+static var foreground_mask:BitMap
+static func behind_props(origin,delta,side):
+	if delta.y>16 or delta.y< -52 or abs(delta.x)>119:return false
+	if not foreground_mask:
+		foreground_mask=BitMap.new()
+		foreground_mask.create_from_image_alpha(SURROUND[5].get_image(),.72)
+	var bounds=Rect2i(side*112,0,112,96)
+	for h in [10,18,25]:
+		for dx in [-5,0,5]:
+			var sample=Vector2i(112+roundi(delta.x)+dx,68+roundi(delta.y)-h)
+			if bounds.has_point(sample) and foreground_mask.get_bitv(origin+sample):
+				return true
+	return false
+
+func porch(pt,i):
+	var k=facade_id(i,g.town.s.shops[0])
+	var row=k/4+3*g.town.season()
+	var delta=p.street-g.pos(Port.ST[i])
+	var origin=Vector2i((k%4+4*(row%2))*224,(row/2)*96)
+	var at=pt-Vector2(112,68)*z
+	if behind_facade(k,delta):
+		surround(5,at,origin.x,origin.y,224,96,.28)
+		return
+	for side in 2:
+		var opacity=.42 if behind_props(origin,delta,side) else 1.
+		surround(5,at+Vector2(side*112*z,0),origin.x+side*112,origin.y,112,96,opacity)
+
 func building(pt,i):
 	var t=g.town
 	var k=facade_id(i,t.s.shops[0])
 	var v=pt-Vector2(72,146)*z
 	var delta=p.street-g.pos(Port.ST[i])
-	var hidden=delta.y<0 and delta.y> -HEIGHTS[k] and abs(delta.x)<WIDTHS[k]
-	if hidden and delta.y< -HEIGHTS[k]*.75:
-		hidden=abs(delta.x)<WIDTHS[k]*.68
+	var hidden=behind_facade(k,delta)
 	var alpha=.28 if hidden else 1.
 	var night=lantern_amount>.42
 	if k==9:portal_arch(pt,z,alpha,night)
@@ -1682,6 +1722,7 @@ func outside():
 		if t.area(i)!=m:continue
 		var at=g.pos(Port.ST[i])
 		objects.append([at.y,at.x,"house",i])
+		objects.append([at.y+16,at.x,"porch",i])
 	for i in 12:
 		if t.npm[i]!=m:continue
 		var v=t.np[i]
@@ -1724,6 +1765,7 @@ func outside():
 				if i>=9:street_signs.append(pt-Vector2(0,26*z))
 				if i==7 and lantern_amount>.01:sprite("glow",x,y-24*z,z*.85,Color(1.,.69,.29,.64*lantern_amount))
 			"house":building(pt,i)
+			"porch":porch(pt-Vector2(0,16*z),i)
 			"npc","guest":
 				var walk=ob[2]=="npc" and t.np[i].distance_to(g.pos(t.destination(i)))>2
 				tiny(stile(i),pt,Vector2.DOWN if not walk else g.pos(t.destination(i))-t.np[i],walk)
@@ -1796,6 +1838,7 @@ func atlas_page(pad):
 		surround(0,(v-Vector2(112,44)*ratio).round(),(k%4)*224,row*112,224,112,1.,ratio)
 		stamp_facade(corner,k,ratio)
 		surround(1,(v-Vector2(112,164)*ratio).round(),(k%4+4*(row%2))*224,(row/2)*192,224,192,1.,ratio)
+		surround(5,(v-Vector2(112,68)*ratio).round(),(k%4+4*(row%2))*224,(row/2)*96,224,96,1.,ratio)
 		if k==2:stamp_facade(corner+Vector2(8,15)*ratio,k,ratio,false,1.,2)
 		if on:
 			border(v.x-14,v.y-25,28,29,PINE);border(v.x-15,v.y-26,30,31,dark)

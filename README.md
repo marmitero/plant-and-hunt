@@ -1,6 +1,20 @@
-# Plant & Hunt • Porto de Cima 0.5.1d
+# Plant & Hunt • Porto de Cima 0.5.2a
 
 Leia [Primeiros passos](Primeiros-passos.txt). O protótipo parte do Lume 1.6. Porto.gd simula a vila e Chronicle.gd guarda o roteiro. View.gd desenha a superfície com arte/porto.png. O gerador opcional tools/porto.js usa Node e @napi-rs/canvas. Testes da vila com godot --headless -- --test --porto e da caverna com godot --headless -- --test. Os testes de finais aceleram o calendário e injetam recursos.
+
+## 0.5.2a • Contornos em pixel art
+
+O cabelo e os telhados recebem um só traço de silhueta nos pontos já desenhados à mão. A parte iluminada da borda herda a cor do material. Olhos, óculos, portas e áreas sob os beirais mantêm contraste. A grade de pixels e a escala dos personagens foram preservadas.
+
+Para reconstruir os desenhos das fachadas, rode `node tools/fachadas.js` antes de `node tools/entorno.js`. Os dois conjuntos de luz compartilham a mesma silhueta. Em `Avatar.gd`, a cor do traço é calculada e armazenada com cada pose.
+
+## 0.5.2 • Fundações e acessos
+
+Os 11 pontos da vila e da fazenda têm acessos próprios. O cartório ganhou uma escadaria de pedra, a Casa Fio usa tijolos e a taverna se abre para o deque. Na fazenda, as estacas da futura banca dão lugar aos calços da carroça quando a obra fica pronta. O relevo do portal do Lume acompanha o arco da entrada.
+
+O piso de **patios.png** recebe as marcas de passagem. **beirais.png** integra o rodapé e a soleira à fachada. **varandas.png** contém objetos ordenados pela altura dos pés na tela. Cada câmera consulta as silhuetas dos prédios e dos objetos laterais para manter seu personagem visível. A mudança é visual e preserva os pontos de interação, as colisões e o formato dos salvamentos.
+
+As imagens prontas acompanham o projeto. Para recriá-las, execute `node tools/entorno.js` na raiz do projeto com `@napi-rs/canvas` instalado. Os desenhos dos acessos estão em `tools/fundacoes.js`. Reimporte com `godot --headless --import`. Para gerar os registros de desenho das 12 configurações nas quatro estações, use `godot --headless -- --test --porto --frames --bases`. As cenas de inspeção isolam as fachadas dos pedestres.
 
 ## 0.5.1d • Cinto de ferramentas
 

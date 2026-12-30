@@ -24,6 +24,7 @@ var cache={}
 var rows=[]
 var pal={}
 var flip=false
+var helmet=false
 static func blink(t):
 	return fposmod(t,4.63)>4.50 or (fposmod(t,9.26)>.21 and fposmod(t,9.26)<.30)
 static func shoulder(look,d,side):
@@ -38,7 +39,7 @@ func palette(a):
 	pal={"#":INK,"+":"fffbe8","!":IVORY,
 	"a":s.lerp(Color("5e2333"),.64),"b":s.lerp(Color("a2352f"),.33),"s":s,"S":s.lerp(Color("fff1bd"),.44),"r":s.lerp(Color("ff6456"),.56),
 	"i":e.lerp(INK,.42),"e":e,"E":e.lerp(Color("fdffb4"),.55),"w":"fff4da",
-	"u":h.lerp(Color("1e102b"),.74),"v":h.lerp(Color("341432"),.5),"h":h,"H":h.lerp(Color("ffbd7a"),.35),"J":h.lerp(Color("fff7ce"),.63),
+	"u":h.lerp(Color("34213c"),.65),"v":h.lerp(Color("482337"),.45),"h":h,"H":h.lerp(Color("ffbd7a"),.35),"J":h.lerp(Color("fff7ce"),.63),
 	"d":c.lerp(Color("231639"),.73),"f":c.lerp(Color("382051"),.43),"c":c,"C":c.lerp(Color("ffe69d"),.47),"L":c.lerp(IVORY,.80),
 	"p":p,"P":p.lerp(Color("a7cdff"),.34),"q":p.lerp(INK,.5),
 	"l":"492332","m":"8e4432","n":"c86d37","N":"f5a658",
@@ -248,14 +249,40 @@ func blank():
 	for y in H:
 		var row=[]
 		row.resize(W);rows.append(row)
-func finish(outline=true):
+# Os traços desenhados à mão já delimitam parte do cabelo e do capacete.
+# Só completar o perímetro aberto. As expressões dentro do rosto mantêm a tinta.
+func edge_color(x,y,c,cuff_limit):
+	var up=rows[y-1][x] if y>0 else null
+	var down=rows[y+1][x] if y+1<H else null
+	var left=rows[y][x-1] if x>0 else null
+	var right=rows[y][x+1] if x+1<W else null
+	var lit=false
+	var source
+	if c==INK:
+		if up!=null and left!=null and right!=null and down!=null:return c
+		source=pal.c if y<11 and helmet else pal.h if y<11 else pal.s
+		lit=up==null or left==null
+	else:
+		if up==null and down==null and left==null and right==null:return null
+		if up==INK or down==INK or left==INK or right==INK:return null
+		# A costura interna da manga já é definida pela sombra da camisa.
+		if cuff_limit>0 and y<=24 and abs(x-CX)<cuff_limit:return null
+		if cuff_limit<0 and y<=23:return null
+		source=down if down!=null else right if right!=null else left if left!=null else up
+		lit=down!=null or (right!=null and up==null)
+	var line=Color("372239").lerp(source,.31 if lit else .17)
+	if c==null:line.a=.80 if lit else .92
+	return line
+
+func finish(outline=true,cuff_limit=0):
 	var runs=[]
 	for y in H:
 		var start=0;var last=null
 		for x in W+1:
 			var c=rows[y][x] if x<W else null
-			if outline and c==null and x<W:
-				if (x>0 and rows[y][x-1]!=null) or (x+1<W and rows[y][x+1]!=null) or (y>0 and rows[y-1][x]!=null) or (y+1<H and rows[y+1][x]!=null):c=INK
+			if outline and x<W:
+				if c==INK or (c==null and ((x>0 and rows[y][x-1]!=null) or (x+1<W and rows[y][x+1]!=null) or (y>0 and rows[y-1][x]!=null) or (y+1<H and rows[y+1][x]!=null))):
+					c=edge_color(x,y,c,cuff_limit)
 			if c!=last:
 				if last!=null:runs.append([start,y,x-start,last])
 				last=c;start=x
@@ -264,20 +291,14 @@ func layers(a,d,f,armor=false):
 	var code=str(a)+"/"+str(d)+"/"+str(f)+"/"+str(armor)
 	if cache.has(code):return cache[code]
 	if cache.size()>=144:cache.clear()
-	palette(a);flip=d==1
+	palette(a);flip=d==1;helmet=a[2]==5
 	blank();legs(a,d,f);var feet=finish()
 	blank()
 	if d in [1,2]:sleeve(17,20,false,armor)
 	var rear=finish()
 	blank();jacket(a,d,armor);var cloth=finish()
 	blank();arms(a,d,f,armor)
-	# Shade the outer edge of each sleeve while allowing the inner seam to meet the shirt.
-	var cuffs=finish()
-	if d in [1,2]:
-		cuffs=cuffs.filter(func(r):return not (r[3]==INK and r[1]<=23))
-	if d in [0,3]:
-		var edge=4+a[0]
-		cuffs=cuffs.filter(func(r):return not (r[3]==INK and r[1]<=24 and abs(r[0]-CX)<edge+1))
+	var cuffs=finish(true,-1 if d in [1,2] else 5+a[0])
 	blank();hair(a,d,f);var head=finish()
 	var result={"rear":rear,"feet":feet,"cloth":cloth,"cuffs":cuffs,"head":head}
 	cache[code]=result

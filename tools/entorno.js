@@ -4,12 +4,18 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas'),fs=require('fs')
 const {abs,min,max,floor:F,round:R,hypot,sin}=Math
 const pal=s=>s.split(' ')
 const front=createCanvas(224*8,192*6),flooring=createCanvas(224*4,112*12)
+const porches=createCanvas(224*8,96*6)
+const foundations=require('./fundacoes.js')
+function build(phase){
+ seed=13491+79*k+1523*phase
+ foundations({k,D:doors[k],S:season,snow,p,box,dot,oval,stroke,haze,sprig,bud,contact,frame,rnd,phase})
+}
 const lights=createCanvas(224*4,96*3)
 const doors=[0,19,0,0,0,-4,1,0,-11,0,0,0]
 const span=[60,55,60,55,59,61,62,50,48,66,29,37]
 const eaves=[-54,-57,-58,-58,-51,-64,-48,-47,-54,-61,-42,-19]
-const wood=pal('452638 733838 9b4d32 bc6939 e69348 f9c46b')
-const slate=pal('34283e 514051 776071 a48b83 c8ad90 ecd5ae')
+const wood=pal('5a3439 733838 9b4d32 bc6939 e69348 f9c46b')
+const slate=pal('463d50 514051 776071 a48b83 c8ad90 ecd5ae')
 const grass=['103c3a 195133 237338 428c31 69ab32 9dcb44 d2e96b','0b3737 114936 1a6a3a 2e8538 4fa536 86bc37 bddd56','512e35 80362d a34126 c36122 e68828 f3ac33 ffdb63','334560 496079 648899 81a9b9 a2c5dc def5f8 fffeff'].map(pal)
 const fruit=pal('e9464b f17449 f5c237 98ca32')
 let ctx,seed,season,k,p,snow,x0,y0
@@ -18,7 +24,7 @@ function layer(cv,w,h,dx,dy,row){
  ctx=cv.getContext('2d')
  if(row===undefined)row=F(k/4)+season*3
  let col=k%4
- if(cv===front){col+=4*(row%2);row=F(row/2)}
+ if(cv===front||cv===porches){col+=4*(row%2);row=F(row/2)}
  x0=col*w+dx;y0=row*h+dy
  ctx.save();ctx.beginPath();ctx.rect(col*w,row*h,w,h);ctx.clip()
 }
@@ -82,14 +88,7 @@ function yard(){
   // Os degraus encontram o traçado de cada trilha. Desgaste entre as pedras.
   let L=[24,29,18,34,34,39,26,0,29,49][k]
   for(let y=3;y<L;y+=7)haze(D*.9,y,34,19,earth,snow?54:78)
-  let pavement=k==9?pal('25263d 283549 395061 537276 7e9685 bedcb2'):k==5?pal('2c2132 443348 5a4754 7b6062 98736b c8a98a'):slate
-  if(k!=8)for(let j=0;j*10<L-4;j++){
-   let x=R(D*(1-j*.14))+(j%2?3:-2)
-   for(let col=-1;col<=1;col++){
-    if(k==6&&j>0||j*10>L-12&&col&&rnd(2))continue
-    slab(x+col*13+rnd(2),7+j*10+rnd(2),5+rnd(2),3,pavement)
-   }
-  }
+
  }
  if(k!=10)for(let a of [-1,1]){
   let x=a*(W+2)
@@ -240,12 +239,6 @@ function trim(){
   for(let a of [-1,1]){
    let x=a*72
    contact(x,17,17,4)
-   if([0,1,6,9].includes(k)){
-    for(let j=0;j<2;j++)for(let b=-1;b<=1;b++)slab(x+b*11,14-j*6,5,2)
-   }else{
-    for(let j of [-11,-5])frame(x-16,17+j,33,5)
-    for(let j of [-16,11])frame(x+j,0,6,19)
-   }
    for(let i=0;i<6;i++){
     let u=a*(24+rnd(max(4,W-20)))
     if(abs(u-doors[k])<20)continue
@@ -331,7 +324,7 @@ function trim(){
 }
 function patina(src){
  // Recupera a cor do próprio material nas linhas externas e dá volume sob o beiral.
- const solid=(x,y)=>x>=0&&y>=0&&x<144&&y<160&&src[(x+y*144)*4+3]>248
+ const solid=(x,y)=>x>=0&&y>=0&&x<144&&y<160&&src[(x+y*144)*4+3]>180
  for(let y=0;y<150;y++)for(let x=0;x<144;x++){
   if(!solid(x,y))continue
   let u=x-72,v=y-146,idx=(x+y*144)*4
@@ -339,8 +332,8 @@ function patina(src){
   let dark=src[idx]+src[idx+1]+src[idx+2]<170
   let cool=[0,2,5,8,9].includes(k)
   let tone=cool?'3c555b':'7a4027'
-  if(edge)dot(u,v,(v>-12?'86592f':tone)+(dark?'a9':'46'))
-  else if(dark)dot(u,v,tone+'52')
+  if(edge&&v>-12)dot(u,v,'86592f42')
+  else if(dark)dot(u,v,tone+'22')
   // Oclusão sob o beiral e junto aos suportes. A sombra perde força ao
   // afastar-se do telhado e se aprofunda nas quinas, sem tapar as janelas.
   if(k!=9&&k<11&&v>=eaves[k]){
@@ -390,12 +383,14 @@ async function render(){
   layer(lights,224,96,112,44,F(k/4));glow(buf.getImageData(k%4*144,F(k/4)*160,144,160).data);ctx.restore()
   for(season=0;season<4;season++){
    seed=4081+k*389;p=grass[season];snow=season==3
-   layer(flooring,224,112,112,44);yard();seed=4429+k;verge();ctx.restore()
-   layer(front,224,192,112,164);patina(src);seed=2343+k*109;trim();ctx.restore()
+   layer(flooring,224,112,112,44);yard();seed=4429+k;verge();build(0);ctx.restore()
+   layer(front,224,192,112,164);patina(src);build(1);ctx.restore()
+   layer(porches,224,96,112,68)
+   seed=2343+k*109;trim();build(2);ctx.restore()
   }
  }
  const crops=await loadImage('arte/porto.png')
  const layers=require('./sombras.js')(fac,trees,crops,span,doors)
- for(let [name,image] of Object.entries({patios:flooring,beirais:front,...layers,reflexos:lights}))fs.writeFileSync('arte/'+name+'.png',image.toBuffer('image/png'))
+ for(let [name,image] of Object.entries({patios:flooring,beirais:front,varandas:porches,...layers,reflexos:lights}))fs.writeFileSync('arte/'+name+'.png',image.toBuffer('image/png'))
 }
 render().catch(error=>{console.error(error);process.exitCode=1})
