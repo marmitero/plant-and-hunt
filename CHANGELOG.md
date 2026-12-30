@@ -1,5 +1,12 @@
 # Histórico de Plant & Hunt
 
+## 0.5.3 · Aprovada em 29/12/2026
+
+- **Vegetação** · Sete poses de vento para copas e capim, raízes fixas, cultivos que se inclinam e partículas ao cortar árvores e touceiras.
+- **Estações e fauna** · Flores, espigas, bagas e folhas sazonais. Sabiás reagem à aproximação dos jogadores. Borboletas, abelhas, libélulas e vaga-lumes seguem o horário e o clima.
+- **Cooperativo** · As câmeras compartilham o vento e as reações das aves. Desligar os efeitos mantém a vegetação estática. O formato dos salvamentos permanece igual.
+- **Validação** · 337 verificações do Lume e 252 de Porto de Cima em cada pacote, no Godot 4.8 sem janela. As prévias usam os registros de desenho. O executável não foi testado diretamente no Windows.
+
 ## 0.5.2a · Aprovada em 29/12/2026
 
 - **0.5.2** · Fundações e acessos próprios para 11 locais, incluindo as duas fases da banca rural. Vegetação sazonal, objetos em primeiro plano e oclusão independente na tela dividida.

@@ -1,6 +1,16 @@
-# Plant & Hunt • Porto de Cima 0.5.2a
+# Plant & Hunt • Porto de Cima 0.5.3
 
 Leia [Primeiros passos](Primeiros-passos.txt). O protótipo parte do Lume 1.6. Porto.gd simula a vila e Chronicle.gd guarda o roteiro. View.gd desenha a superfície com arte/porto.png. O gerador opcional tools/porto.js usa Node e @napi-rs/canvas. Testes da vila com godot --headless -- --test --porto e da caverna com godot --headless -- --test. Os testes de finais aceleram o calendário e injetam recursos.
+
+## 0.5.3 • Vegetação, vento e vida ambiente
+
+As rajadas percorrem a vila e a fazenda. As copas, os pinheiros e os tufos de capim respondem com sete poses, preservando as raízes. As folhas dos cultivos se inclinam conforme o estágio de crescimento. A vegetação rasteira se abre à passagem de qualquer jogador. Arar um trecho oculta as flores decorativas do local. Cortar uma árvore ou uma touceira solta folhas, pétalas ou lascas.
+
+Procure sabiás na ponte e perto do galinheiro. A aproximação de qualquer jogador os espanta por alguns segundos. Nos dias secos, borboletas e abelhas visitam as flores e libélulas passam sobre a água. Ao anoitecer, os vaga-lumes iluminam a relva. Os insetos se abrigam no inverno e na chuva. Flores, espigas, bagas, pétalas e folhas acompanham a estação.
+
+Em **Opções → Efeitos de tela**, desligue os movimentos e a fauna ambiente para manter a vegetação estática. A simulação visual é compartilhada entre as câmeras e não modifica a economia, os caminhos ou o formato dos salvamentos.
+
+A lógica fica em `Brisa.gd`. Para gerar os sprites, rode `node tools/bosque.js` e `node tools/brisa.js`. Se o terreno mudar, `node tools/vale.js` também recria `Prado.gd` a partir do gramado, além dos mapas e desses sprites. Os PNGs acompanham o projeto. Use `godot --headless --import` depois da geração. Para reproduzir a sequência de inspeção, use `godot --headless --fixed-fps 60 -- --test --porto --frames --brisa`. Os registros vento000 a vento269 ficam em `user://`.
 
 ## 0.5.2a • Contornos em pixel art
 

@@ -1,4 +1,4 @@
-PLANT & HUNT    •    Porto de Cima    •    protótipo 0.5.2a para Windows x64
+PLANT & HUNT    •    Porto de Cima    •    protótipo 0.5.3 para Windows x64
 
 Extraia o ZIP completo e abra jogar.bat. O jogo roda offline, sem instalar o editor.
 Salvamentos separados do Lume em %APPDATA%\Godot\app_userdata\Plant and Hunt
@@ -85,6 +85,15 @@ Os episódios são textuais e usam metas de atividade e conversas. Cada ato
 exige uma contribuição coletiva. Escolha a rota que preferir. As decisões
 finais de cada ato exigem acordo em dupla. O arquivo de decisões registra
 as consequências narrativas, algumas ainda não simuladas fisicamente.
+
+VERSÃO 0.5.3    •    VEGETAÇÃO, VENTO E VIDA AMBIENTE
+
+Passe entre as flores ao lado da ponte e observe a relva se afastar dos pés.
+Aproxime-se dos sabiás, espere o voo e dê espaço para eles voltarem.
+Em dias secos procure abelhas, borboletas e libélulas. Veja os vaga-lumes ao anoitecer.
+Os insetos se recolhem na chuva e no inverno. As flores do gramado são decorativas.
+Na fazenda, use a foice nas touceiras removíveis e a enxada no solo livre.
+Para reduzir o movimento, desative Efeitos de tela nas opções.
 
 VERSÃO 0.5.2a    •    CONTORNOS
 

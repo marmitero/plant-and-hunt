@@ -642,7 +642,7 @@ func title_menu():
 				for j in range(-3,4):rect(140-abs(j)*3,y-12+j*4,14-abs(j)*3,4,mint)
 			txt(178,y,["Jogar","Opções","Sair"][i],32,mint if i==g.selected else muted)
 			hit(112,y-42,370,58,i,"use")
-		txt(1232,682,"Plant & Hunt  •  0.5.2a",16,muted,2)
+		txt(1232,682,"Plant & Hunt  •  0.5.3",16,muted,2)
 	else:
 		var page=g.screen
 		var header={"worlds":"Escolher mundo","people":"Personagem de J"+str(g.travelers.size()+1),"editor":"Criar personagem","new_world":"Criar mundo","controls":"Como jogar?","settings":"Opções"}[page]
@@ -1406,6 +1406,7 @@ const SUMMER=[preload("res://arte/vila1.png"),preload("res://arte/fazenda1.png")
 const TERRAINS=[OUTDOORS,SUMMER,AUTUMN,WINTER]
 const GRASS_VARIANTS=[6,11,12,13,14]
 const SOIL=preload("res://arte/canteiros.png")
+const Breeze=preload("res://Brisa.gd")
 const GROVE=preload("res://arte/bosque.png")
 const LOOKS=[
 	[0,1,1,3,3,5,0,0,1],[1,2,2,0,0,1,1,0,2],[0,3,3,6,2,2,2,0,0],
@@ -1687,6 +1688,7 @@ func outside():
 		var k=facade_id(i,s.shops[0])
 		surround(0,site-Vector2(112,44)*z,(k%4)*224,(k/4+3*season)*112,224,112)
 	var objects=[]
+	t.breeze.populate(self,objects)
 	if m:
 		for cell in s.tilled:
 			var pt=point(Vector2(cell)*16)
@@ -1756,12 +1758,30 @@ func outside():
 		match ob[2]:
 			"crop":
 				var f=crop_stage(i)
-				art(x-12*z,y-25*z,800+26*i[0],230+30*f,25,29)
+				var shift=0
+				if g.effects and f>0:
+					shift=roundi(Breeze.gust(Vector2(ob[1],ob[0]),g.clock,s.rain)*f*.68)
+				var row=230+30*f
+				if not shift:art(x-12*z,y-25*z,800+26*i[0],row,25,29)
+				else:
+					# Folhas e fruto inclinam, a raiz permanece no sulco.
+					art(x+(-12+shift)*z,y-25*z,800+26*i[0],row,25,14)
+					art(x+(-12+signi(shift))*z,y-11*z,800+26*i[0],row+14,25,6)
+					art(x-12*z,y-5*z,800+26*i[0],row+20,25,9)
+			"tuft","spark","pollinator","songbird":
+				Breeze.small_life(self,pt,ob[2],i,season)
 			"grove":
 				var fade=i<3 and abs(ob[1]-p.street.x)<25 and ob[0]>=p.street.y and ob[0]-p.street.y<66
 				var variant=grove_index(i,ob[1],ob[0])
-				dst.draw_texture_rect_region(GROVE,Rect2(x-24*z,y-60*z,48*z,64*z),Rect2(variant*48,season*64,48,64),Color(1,1,1,.33 if fade else 1.))
-				if g.capture:records.append(["G",x-24*z,y-60*z,variant*48,season*64,int(fade),0,z])
+				var bend=0
+				if g.effects and (i<3 or i==6):
+					var pos=Vector2(ob[1],ob[0])
+					bend=Breeze.bend_at(pos,g.clock,s.rain,i)
+					if i==6:bend=Breeze.swish(pos,m,g.party,bend)
+				var sy=season*64+(bend+3)*256
+				dst.draw_texture_rect_region(Breeze.POSES,Rect2(x-24*z,y-60*z,48*z,64*z),Rect2(variant*48,sy,48,64),Color(1,1,1,.33 if fade else 1.))
+				if g.capture:records.append(["G",x-24*z,y-60*z,variant*48,sy,int(fade),0,z])
+				if g.effects and i<3 and not fade:Breeze.shed(self,Vector2(ob[1],ob[0]),i,season)
 				if i>=9:street_signs.append(pt-Vector2(0,26*z))
 				if i==7 and lantern_amount>.01:sprite("glow",x,y-24*z,z*.85,Color(1.,.69,.29,.64*lantern_amount))
 			"house":building(pt,i)
@@ -1781,6 +1801,7 @@ func outside():
 				rect(x+z,y-11*z,4*z,5*z,light_color());rect(x+z,y-12*z,3*z,2*z,pink);rect(x+5*z,y-9*z,2*z,z,gold);rect(x+3*z,y-10*z,z,z,dark)
 	for a in g.party:
 		if a.zoneid==m:sky_light.wanderer(point(a.street))
+	t.breeze.sky(self,m,season)
 	sky_light.finish(records,g.capture)
 
 func outdoor_labels():

@@ -478,6 +478,7 @@ func pad_front(p,v):
 func _process(dt):
 
 	clock+=dt
+	if scene=="play" and town.s.up:town.breeze.step(self,town.s)
 	for v in panels:v.refresh()
 	if scene!="play" or test:return
 	play_tick(dt)
@@ -1085,6 +1086,49 @@ func test_outside_light(s):
 	check(left.spacing==15 and right.spacing==15,"grade noturna acompanha o zoom")
 	effects=detail;scale_px=zoom;s.time=previous;s.rain=rain
 
+func breeze_checks(t,s,p,b):
+	var B=View.Breeze
+	var src=B.POSES.get_image()
+	var original=View.GROVE.get_image()
+	# O importador estende a cor para pixels invisíveis junto às bordas.
+	# Comparar a imagem visível sobre transparência, incluindo seu alfa.
+	for image in [src,original]:
+		for y in image.get_height():
+			for x in image.get_width():
+				if image.get_pixel(x,y).a==0.:image.set_pixel(x,y,Color.TRANSPARENT)
+	check(src.get_size()==Vector2i(720,1792) and B.ART.get_size()==Vector2(384,504),"atlas do vento e fauna ambiente")
+	check(src.get_region(Rect2i(0,768,720,256)).get_data()==original.get_data(),"pose central preserva a arte aprovada")
+	var roots=true
+	for m in 4:
+		var anchor=original.get_region(Rect2i(0,m*64+52,144,12)).get_data()
+		for k in 7:
+			if src.get_region(Rect2i(0,k*256+m*64+52,144,12)).get_data()!=anchor:roots=false
+	check(roots,"raízes imóveis nas 28 combinações")
+	for m in 2:
+		var clean=true
+		for y in B.FIELD[m].size():
+			for x in B.FIELD[m][y]:
+				if t.Land.GRID[m][y][x]!=".":clean=false
+		check(clean,"flores em terreno livre no mapa "+str(m))
+	var pos1=p.street;var pos2=b.street;var hour=s.time;var rain=s.rain
+	var start=clock;var state=rng.state
+	s.rain=false;s.time=670.
+	b.street=pos(B.PERCH[1][0]);p.street=b.street
+	var grass=b.street+Vector2(1,0)
+	check(B.swish(grass,1,party,0)==3 and B.swish(grass-Vector2(2,0),1,party,0)==-3,"folhas se afastam para ambos os lados")
+	check(B.swish(grass,1,[p],0)==0,"passos em mapas diferentes não dobram a grama")
+	t.breeze.step(self,s)
+	check(t.breeze.flights.has(16),"segundo jogador espanta o sabiá")
+	p.street=pos1;b.street=pos2
+	clock+=11.;t.breeze.step(self,s)
+	check(not t.breeze.flights.has(16),"ave pousa depois da passagem")
+	s.rain=true;t.breeze.step(self,s)
+	check(not B.daylight(s) and t.breeze.flights.is_empty(),"chuva recolhe aves e polinizadores")
+	s.rain=false;s.time=1200.
+	check(not B.daylight(s),"fauna diurna em repouso à noite")
+	check(rng.state==state,"vento não consome sorteios do mundo")
+	clock=start;s.rain=rain;s.time=hour
+
 func surface_tests():
 	devices=[-1,7];catalog={"format":12,"people":[],"worlds":[]}
 	slot=create_world("Porto",0,66321)
@@ -1154,6 +1198,7 @@ func surface_tests():
 	t.close(b);press(7,JOY_BUTTON_X)
 	check(s.tilled.has(target) and t.need(b)==t.Kit.FIRST,"enxada pelo controle")
 	await frame("dupla")
+	breeze_checks(t,s,p,b)
 	await test_outside_light(s)
 	b.dig=0.;press(7,JOY_BUTTON_X)
 	check(not s.soil.has(target) and s.seed[0]==5,"repetir enxada não planta")
@@ -1218,6 +1263,7 @@ func surface_tests():
 		check(t.blocked(pt,1) and not s.cleared.has(pt) and s.bag[5]==wood,"ferramenta errada preserva obstáculo "+str(kind))
 		t.select_tool(b,correct);command(7,"hit")
 		check(not t.blocked(pt,1) and not t.paths[1].is_point_solid(pt),"limpeza com a ferramenta certa "+str(kind))
+		if kind in [0,1,2,6]:check(t.breeze.debris.back()[0]==pos(pt),"partículas da limpeza "+str(kind))
 		if correct==1:check(quantity(b,"rock")==rock+1,"picareta concede pedra")
 		if correct==0:check(s.bag[5]>wood,"machado concede madeira")
 		seen_kinds.append(kind);s.bag[5]=wood
@@ -1366,6 +1412,26 @@ func surface_tests():
 		s.time=1080.;await frame("azul")
 		s.time=1030.;await frame("ocaso")
 		p.street=pos(t.ST[6]+Vector2i(0,3))
+		if "--brisa" in OS.get_cmdline_user_args():
+			var start=clock
+			var old_zoom=scale_px
+			scale_px=3
+			for shot in 5:
+				var scene_start=[Vector2i(39,26),Vector2i(22,23),Vector2i(36,26),Vector2i(41,26),Vector2i(21,23)][shot]
+				p.zoneid=[0,1,1,0,1][shot];p.route=6 if not p.zoneid else 0
+				s.day=[4,32,60,35,87][shot];s.time=[610.,700.,900.,1220.,645.][shot]
+				t.breeze.flights.clear()
+				for tick in 54:
+					var f=shot*54+tick
+					clock=start+f/15.
+					p.street=pos(scene_start)
+					p.moving=tick>=9 and tick<34 and shot<2
+					var direction=1 if shot==0 else -1
+					p.dir=Vector2i(direction,0) if p.moving else Vector2i.DOWN
+					if shot<2:p.street.x+=clampi(tick-9,0,24)*4*direction
+					await frame("vento%03d"%f)
+			p.moving=false;clock=start;scale_px=old_zoom;s.day=1;s.time=1030.;p.street=pos(t.ST[6]+Vector2i(0,3))
+			t.breeze.flights.clear()
 		if "--light-film" in OS.get_cmdline_user_args():
 			p.street=pos(t.ST[6]+Vector2i(-2,4))
 			for tick in 144:

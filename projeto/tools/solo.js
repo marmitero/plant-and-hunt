@@ -31,6 +31,7 @@ const waterStone=pal('352739 4c3444 68404a 874b42 a76544 c47f45 dc964a f3b54e f8
 const groveColors=[0xff8d9f,0xffdd54,0xfff2bc,0xff8285,0xadb8ff]
 const N=0,G=1,S=2,P=3,B=4,C=5,RD=6,V=7,DECK=8
 // The architectural grid and lake masks stay immutable across seasons.
+const patches=[]
 function paint({f,W,H,w,h,A:road,depth,grid,ST,d}){
  const total=w*h,type=new Uint8Array(total),variation=new Float32Array(total),elevation=new Float32Array(total),bank=new Float32Array(total),field=new Float32Array(total)
  const source=d.getImageData(0,0,w,h)
@@ -85,6 +86,19 @@ function paint({f,W,H,w,h,A:road,depth,grid,ST,d}){
   if(D>-.90-scatter)green=false
   type[i]=green?G:S
  }
+ // Só em relva natural, longe das portas e das trilhas de uso.
+ const rows=Array.from({length:H},()=>[])
+ for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){
+  if(grid[y][x]!=='.')continue
+  let u=x*16+8,v=y*16+10
+  if(value(u,v)!=G||value(u-6,v)!=G||value(u+6,v)!=G)continue
+  if(spec.some(([a,b])=>A(u-a)<102&&v>b-66&&v<b+40))continue
+  let density=noise(x/4,y/4,561+f)
+  if(rand(x,y)>.06+clamp((density-.3)*1.25))continue
+  rows[y].push(x)
+ }
+ patches[f]=rows
+ if(f)fs.writeFileSync('Prado.gd','extends RefCounted\n# Gerado por tools/solo.js com a máscara da relva.\nconst ROWS='+JSON.stringify(patches).replaceAll('],[','],\n[')+'\n')
  // Irregular rocky shelves in the northern wall, soil lips and fine turf.
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
   let i=y*w+x
