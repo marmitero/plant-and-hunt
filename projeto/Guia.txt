@@ -67,7 +67,7 @@ Coloque uma tocha na margem norte e observe o reflexo na água.
 
 COMO COMEÇAR
 
-1. Extraia o ZIP inteiro para uma pasta. Mantenha Lume.exe e Lume.pck juntos.
+1. Extraia o ZIP inteiro para uma pasta. Mantenha Plant-and-Hunt.exe e Plant-and-Hunt.pck juntos.
 2. Conecte o controle ou os dois controles. Execute jogar.bat.
 3. Selecione Jogar e escolha o modo solo ou dupla. Use o mouse, as setas
    ou o direcional. Enter ou A confirma. Esc ou B volta uma etapa.
@@ -223,29 +223,6 @@ SOBREVIVÊNCIA
   doze segundos. O aspersor rega hortas a menos de três casas.
 • Nas ruínas com quatro runas, comece pelo norte e siga em sentido horário.
   Três fragmentos e uma barra de ouro permitem forjar a espada auroral.
-
-PARTIDAS
-
-Extraia cada atualização em uma pasta própria. A versão 1.6 usa a pasta de salvamentos das versões 1.2 a 1.5
-%APPDATA%\Godot\app_userdata\Lume das Marés
-
-Ao iniciar sem um catálogo 1.2, o jogo procura expedicao11_1.sav até
-expedicao11_6.sav nesse diretório. Os mundos compatíveis viram Maré antiga
-e os personagens recebem nomes com a origem e o número do espaço. Uma
-partida solo antiga pode incluir um segundo personagem reservado. Os
-originais continuam na pasta e não recebem os novos progressos.
-
-O arquivo Lume12_catalog.bin registra os mundos, os personagens e os
-arquivos de mapa ativos. Cada mundo alterna entre três arquivos de dados.
-Ao trocar de mundo, você leva seu inventário, atributos, equipamentos,
-aparência e talentos. O mundo mantém a exploração, os chefes, os baús e as
-construções. Cada visitante tem posição, cama, marca e pedidos próprios
-nesse mundo. O Criativo também permite levar itens para outros mundos.
-Para uma campanha de sobrevivência independente, crie outro personagem.
-
-O jogo salva a cada 30 segundos de simulação e ao sair normalmente.
-Para trocar de mundo, pause e escolha Salvar e voltar ao menu. Para fazer
-uma cópia de segurança, feche o jogo e copie toda a pasta de salvamentos.
 
 CRÉDITOS
 

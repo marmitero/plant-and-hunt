@@ -1,15 +1,16 @@
 extends RefCounted
-const LABELS=["Corpo","Pele","Cabelo","Cor do cabelo","Olhos","Camisa","Calça"]
+const LABELS=["Corpo","Pele","Cabelo","Cor do cabelo","Olhos","Camisa","Calça","Rosto","Acessório"]
 const OPTIONS=[
 ["Leve","Forte"],["Marfim","Mel","Cobre","Castanha","Ébano"],
-["Curto","Coques","Trança","Ondulado","Moicano","Capacete"],
+["Curto","Coques","Trança","Ondulado","Moicano","Capacete","Degradê","Risca","Crespo","Topete"],
 ["Cacau","Acobreado","Trigo","Prata","Índigo","Rosa","Ébano"],
 ["Mar","Mel","Verde","Violeta","Carvão"],
 ["Âmbar","Turquesa","Framboesa","Violeta","Folha","Azul","Marfim","Carvão"],
-["Ardósia","Terra","Petróleo","Ameixa","Areia","Noite"]]
+["Ardósia","Terra","Petróleo","Ameixa","Areia","Noite"],
+["Liso","Por fazer","Bigode","Cheia","Cavanhaque"],["Nenhum","Óculos","Faixa","Aviador"]]
 const PALETTE=[[],["ffd7ae","f3ae70","d8834c","a55b3b","6e4036"],[],["85402f","d34620","f1ab42","ccd6e8","5e46a4","df5181","352644"],["329eea","ea9437","4ec16f","b173fc","493050"],["fa6627","21c8bc","db3760","9959f2","67ae36","3b80f5","f7e7b0","514866"],["39426a","7c4832","17606a","682e62","d3ad6b","251e40"]]
 static func color(a,i):return Color(PALETTE[i][a[i]])
-static func default_style(i):return [1,1,5,0,1,0,0] if not i else [0,2,1,1,0,1,3]
+static func default_style(i):return [1,1,7,0,1,0,0,1,0] if not i else [0,2,1,1,0,1,3,0,0]
 # Hand-drawn pixel layers. Sprite coordinates are shared by the portraits, poses and reflections.
 const W=29
 const H=37
@@ -149,6 +150,42 @@ func hair(a,d,f):
 		stamp(crest,0,["....#..##","..##H##Hh#",".#hHJJHhh#","#vHHHhhvvh#","#hJhvvhhvv#",".hHHHhhvu#",".vhhhvhvu",".uvhvvhu","..uvhvu","...uvu"])
 		if side:stamp(7,7,["vhhvuhHHhvv","uhvuhhvvuu","uuvhvu","u.vvu"])
 	if d==3 and style==5:cap(d)
+	if style==6:
+		stamp(5,4,["..vhhHHhhHHhhhv..",".vhHhHhHhhhHHhhhv","vhhvhhvhvhvhhvhvhv","vvhvhvhvvhvhvhvvvvu","uvvvuvvuvvvuvvvuvvu","abuubbbbbbbbbbbuuua","aba.............aba"])
+	elif style==7:
+		stamp(5,1,[".....#########","...##hHHHJHHhh##","..#hHHHHhhhhhvvh#",".#HJHHhhhvvuvHHhv#",".HHhhhvvvuuuhhhvvv","vhhvvvuuuvhHHhhvvvu","vhvuuhhHHhhhhvvuvvu","uvhhHHhhvvvuuu..uvu","uvvvvuuu.........uu"])
+	elif style==8:
+		for j in 2:
+			for k in 4:
+				stamp(4+k*5+j,1+j*4+int(k in [0,3]),[".uhhu.","vHJJHv","hHHhhv","vhvhvu","uvvuu."] if k%2 else [".uvvu.","vhHHhv","hHhhvh","vhvhvv","uvuvu."])
+	elif style==9:
+		stamp(6,0,[".......#####..###","....###HHJJH##hHh#","..##hHHHHhhhHHhhv#",".#hHJHHhhhhhvvvvu#",".hHHhhhvvuuvvvuu#","vhvhHHHHHHhhvvu","uuvhhhhhhvvvu","..uvvvvuuu"])
+	if a.size()<9:return
+	var beard=a[7];var addon=a[8]
+	if d!=3 and beard:
+		for x in ([17] if side else [8,17]):stamp(x,10,["uvvu"])
+		match beard:
+			1:
+				stamp(14 if side else 8,15,["v.b...b.v" if side else "v.b.......b.v","av.a...va" if side else ".vb.a...a.bv.",".avavava" if side else "..avavavava.."])
+			2:
+				stamp(16 if side else 8,15,["..vhhv.","uvhhvvv","uvu..u."] if side else ["...vhhvhhv...",".vhhvvuvvhhv.","uhvu.....uvhu",".uu.......uu."])
+			3:
+				stamp(12 if side else 7,14,["vu........","vhv..vhhhv","uhhhhvvuuv",".vhvhhhhhvu","..uvhhvvvu","....uuvu"] if side else ["vu...........uv","vhv..vhvhv..vhv","uvhhhvuuuvhhhvu",".vhhvhhhhhvhhu.","..uhhvvhvvhvu..","...uvhhvhvvu...",".....uvuvu....."])
+			4:
+				stamp(17 if side else 10,15,[".vhvhv","hv..vu","vhhhvu","uhhvu",".uvu"] if side else [".vhhvhhv.","vhv...vhv","uvhhvhhvu",".uvhhhvu.","...uvu..."])
+	if addon==1 and d!=3:
+		for x in ([16] if side else [7,16]):
+			stamp(x,10,[".11111.","13....1","1.....1","1.....1","1....31",".11111."])
+		if side:block(11,12,6,1,"1")
+		else:block(13,12,4,1,"1")
+	if addon==2:
+		stamp(5,7,[".ccCCCCCCCCcccccc.","cccccccLLcccccccccf","fffffffffffffffffff"])
+		if side:stamp(3,8,["fCc","ccf","cf","f.c","..f"])
+	if addon==3:
+		block(5,6,19,3,"l")
+		if d!=3:
+			for x in ([16] if side else [6,15]):
+				stamp(x,4,[".nNNNNn.","mYKKkkjm","mKKkkjjm","mjkkjttm",".mmnnmm."])
 func boot(x,y,side,back,far):
 	# Split sole, leather piping and a metal buckle.
 	var m=x>CX and not side

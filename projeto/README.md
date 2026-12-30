@@ -1,4 +1,135 @@
-# Lume das Marés 1.6
+# Plant & Hunt • Porto de Cima 0.5.1d
+
+Leia [Primeiros passos](Primeiros-passos.txt). O protótipo parte do Lume 1.6. Porto.gd simula a vila e Chronicle.gd guarda o roteiro. View.gd desenha a superfície com arte/porto.png. O gerador opcional tools/porto.js usa Node e @napi-rs/canvas. Testes da vila com godot --headless -- --test --porto e da caverna com godot --headless -- --test. Os testes de finais aceleram o calendário e injetam recursos.
+
+## 0.5.1d • Cinto de ferramentas
+
+A paisagem no relógio acompanha a luz e a chuva. A moeda mostra o saldo da família e a estrela mostra a fama. No canto direito, o diário e a seta abrem o caderno e o mapa. As informações saem de cima dos personagens. O cinto muda de posição perto da borda inferior da fazenda. No Lume, a barra de itens e os medidores ganham acabamentos de madeira e latão.
+
+### Trabalhar na fazenda
+
+Use **E**, clique direito ou **A** para conversar, entrar e atravessar. Se uma porta e um morador estiverem juntos, use **X no teclado** ou **B no controle** para falar diretamente com a pessoa.
+
+Escolha um espaço com **1–8**, **Q/R**, a roda do mouse, clique na barra ou **LB/RB**. **F** e **X do controle** aplicam a ferramenta uma casa à frente. O clique esquerdo também permite apontar diretamente para uma casa ao lado. **H** ou o clique no analógico direito abre o guia ilustrado. O guia também fica no caderno.
+
+| Espaço | Item | Função |
+| --- | --- | --- |
+| 1 | Machado | Derrubar árvores, retirar tocos e galhos e recolher madeira |
+| 2 | Picareta | Quebrar pedras para a mochila do Lume |
+| 3 | Foice | Roçar mato alto |
+| 4 | Enxada | Preparar a terra |
+| 5 | Regador | Regar as mudas em dias secos |
+| 6 e 7 | Pacotes sazonais | Semear um canteiro vazio com a variedade escolhida |
+| 8 | Cesta | Recolher apenas os cultivos maduros |
+
+Cada viajante tem o seu cinto permanente, com a última seleção salva por mundo. A equipe continua trabalhando nos canteiros abertos. As sementes e a produção ficam no estoque compartilhado. A ferramenta errada preserva o alvo e o estoque. Ao abrir um mundo anterior, cada personagem começa com a enxada selecionada.
+
+A arte em `arte/cinto.png` inclui o relógio, as ferramentas, as sementes e os quadros de movimento. Para regenerar, use `node tools/cinto.js` com `@napi-rs/canvas`. Os testes de superfície aceitam `--test --porto --frames --kit-demo` para registrar a sequência de preparo, plantio e rega.
+
+## 0.5.1c • Sombras de nuvens
+
+Em dias de sol, sombras de bordas suaves atravessam a vila e a fazenda. Os feixes abrem pequenas clareiras de luz no chão e ganham contraste ao passar por áreas sombreadas. O vento e as nuvens coincidem para os dois jogadores na mesma posição do mapa.
+
+A sombra aparece gradualmente entre 7h05 e 8h22 e se dissipa entre 15h49 e 16h40. A chuva, a noite e o Lume mantêm a iluminação anterior. A opção “Tremor e brilho extra” controla também as sombras de nuvens.
+
+A grade diurna usa uma amostra a cada dez píxeis do mundo, com interpolação linear, ruído procedural e origem alinhada ao mapa. A interface fica acima da luz. O modo de teste `--test --porto --frames` registra a fazenda em `meiodia` e o centro em `centro`.
+
+## 0.5.1b • Sol e luar
+
+Ao anoitecer, o campo e as ruas assumem tons de azul profundo. As janelas e os lampiões desenham áreas quentes no chão. A fornalha tem reflexos de brasa, e a luz do portal acompanha o tom dos cristais. Longe das entradas, uma luz suave ao redor do personagem ajuda a enxergar o caminho e o local de plantio.
+
+- A luz muda gradualmente a partir das 16h40 e atinge a intensidade noturna às 19h20. O dia começa às 6h com a claridade da manhã.
+- Feixes dourados atravessam as clareiras durante o dia e ficam azulados ao luar. A chuva reduz a intensidade e suspende as partículas.
+- O menu de pausa permite ajustar o brilho. Desative “Tremor e brilho extra” para retirar os feixes e as partículas mantendo a iluminação básica.
+- A iluminação é independente por câmera no cooperativo local. A interface e a mira ficam acima dessas camadas. A caverna mantém a iluminação própria.
+
+### Implementação
+
+`Atmosphere.gd` monta um mapa de luz local com uma amostra a cada cinco píxeis do mundo. A camada multiplicativa controla a iluminação ambiente e a aditiva desenha halos, feixes e partículas. A malha e as texturas são reaproveitadas por câmera. Os feixes se movem com o relógio e ficam ancorados no cenário durante o deslocamento.
+
+O atlas está incluído em `arte/feixes.png`. Para regenerá-lo, use `node tools/feixes.js` na raiz com `@napi-rs/canvas`. A opção de teste `--test --porto --frames --light-film` registra uma passagem acelerada do dia à noite. As opções de teste são voltadas ao desenvolvimento.
+
+## 0.5.1 • Sombras e oclusão ambiente
+
+Observe a casa da fazenda de manhã, ao meio-dia e no fim da tarde. A projeção muda de lado e encolhe quando o sol está alto. Na chuva, as sombras do sol perdem contraste, mas a base das paredes, os cantos e os beirais conservam profundidade. À noite, caminhe junto aos postes com efeitos ativados para ver a sombra se afastar da luz.
+
+- Cada construção usa a base da própria fachada para calcular o contato com o chão. Os degraus e as luminárias têm reforços locais.
+- Árvores, rochas, vegetação, placas, plantios, moradores, visitantes, galinhas e jogadores compartilham o relógio solar. Personagens usam uma silhueta humana comum. Cada espécie cultivada tem três estágios de sombra.
+- As luzes das construções respeitam a ordem de desenho dos personagens. O cooperativo recorta os objetos para a câmera de cada jogador.
+- O atlas de sombras usa uma máscara local por forma. A transformação inclina apenas a sombra e mantém o ponto de contato fixo. Os mapas de colisão, os salvamentos e a caverna continuam os mesmos da versão 0.5.
+
+## Fachadas e arredores • 0.5
+
+A luz muda ao longo do dia e projeta as silhuetas dos telhados, das copas e dos postes. O efeito diminui na chuva. Folhas secas, neve, musgo, pingos dos beirais e reflexos nas soleiras acompanham as condições da vila e da fazenda.
+
+| Destino | Detalhes do entorno |
+| --- | --- |
+| Cartório | Banco, jardim florido e degraus de pedra |
+| Casa Fio | Carretéis coloridos, trepadeiras e caminho até a porta lateral |
+| Barlavento | Caixaria, cordas enroladas e marcas de transporte |
+| Taverna | Deque sobre estacas, mesa, bancos e barris na margem |
+| Armazém | Engradados com frutas e marcas de rodas |
+| Equipamentos | Carvão, ferramentas e luz da fornalha |
+| Casa da fazenda | Lenha empilhada, arbustos e flores junto à varanda |
+| Banca rural | Pranchas na fase de projeto e caixas de produtos após a abertura |
+| Galinheiro | Palha, penas, pegadas e bebedouro |
+| Portal do Lume | Cristais menores, musgo, lajes e reflexos turquesa |
+| Gazeta | Floreiras e sombra sobre o mosaico da praça |
+
+Os detalhes são cenográficos e conservam as colisões, as entradas e o plantio da versão 0.4. A transparência da fachada acompanha o jogador de cada câmera.
+
+### Como regenerar os arredores
+
+Na raiz do projeto, com Node e `@napi-rs/canvas`, rode em ordem `node tools/vale.js`, `node tools/fachadas.js` e `node tools/entorno.js`. O último gera os pátios, o acabamento sazonal, as máscaras de projeção e contato por meio de `tools/sombras.js` e os reflexos. O jogo usa as texturas prontas. O gerador é opcional.
+
+As camadas usam a soleira como origem. A base é desenhada antes do cultivo. A sombra é projetada sobre o chão e a fachada acompanha a ordenação vertical dos personagens. A opção de teste `--test --porto --frames --timelapse` também registra uma passagem acelerada do dia na fazenda para revisão.
+
+## Solo e caminhos • 0.4
+
+Em Volta do Rio, a trilha de tábuas passa pelo galinheiro e as pedras marcam a entrada da casa. Os barrancos contornam os lagos. Em Porto de Cima, procure a rosa dos ventos na praça e siga o calçamento até as pontes. O relevo é visual. Os atalhos, as entradas e os locais de plantio permanecem iguais.
+
+- Abra um canteiro com a enxada. As parcelas vizinhas formam uma faixa contínua. A cor mais escura indica umidade e os sulcos claros mostram a terra seca.
+- Sob chuva aparecem pequenas poças. As sombras das árvores somem quando elas são retiradas. As quatro estações mudam as cores do terreno e do mapa de destinos.
+- A atualização usa os dados de plantio e limpeza já registrados no mundo, inclusive no cooperativo local.
+
+### Arte do terreno
+
+O gerador `tools/vale.js` chama `tools/solo.js` para pintar oito mapas sazonais em coordenadas contínuas e `tools/canteiros.js` para criar o atlas dos canteiros, sombras e poças. Rode `node tools/vale.js` na raiz com `@napi-rs/canvas` disponível. Os PNGs prontos estão em `arte/`. Não é necessário instalar Node para jogar ou abrir o projeto.
+
+Cada coluna do atlas corresponde a uma das 16 combinações de parcelas vizinhas. Os bits 1, 2, 4 e 8 representam norte, leste, sul e oeste. As quatro primeiras linhas têm terra seca e as quatro seguintes, úmida. A superfície usa a mesma grade lógica da versão 0.3.1.
+
+## Portais e personagens • 0.3.1
+
+O portal da Praia do Farol e os portais regionais usam o mesmo arco de cristais da fazenda em escala subterrânea. Aproxime-se, pressione E ou A e escolha **Voltar à fazenda**. A lista continua permitindo viagens entre regiões conhecidas. V ou LB + RB, com os menus fechados, continua disponível como atalho. Em dupla, os dois jogadores confirmam a travessia.
+
+A primeira visita de um personagem sempre começa na vila. Se o mundo já tem uma fazenda adquirida, o jogo mantém a compra e o progresso. O jogo passa a salvar o andar por visitante em cada mundo. Na abertura de um save 0.3, os visitantes já registrados herdam o último andar conhecido daquele mundo. Quando uma dupla inicia com um perfil novo ou com os personagens em andares diferentes, ambos entram na superfície. A posição subterrânea é mantida para a próxima descida.
+
+## Arquitetura de Porto de Cima
+
+Os onze destinos ganharam silhuetas próprias. Uma prancha de obra ocupa o terreno da banca antes da compra. A arte da versão 0.3 usa as mesmas posições e os mesmos dados de mundo da 0.2.
+
+| Local | Como reconhecer |
+| --- | --- |
+| Cartório | Cúpula de cobre, bandeira e relógio que acompanha o horário local |
+| Casa Fio | Sobrado com carretel, toldo listrado e flores |
+| Barlavento | Depósito de vidro e metal com turbina e emblema de barco |
+| Taverna | Telhas ameixa, barris e caneca de cobre |
+| Armazém | Celeiro verde com espiga e caixas de frutas |
+| Equipamentos | Torre de tiragem, bigorna e fornalha acesa |
+| Casa da fazenda | Varanda, girassóis e porta de madeira verde |
+| Banca rural | Carro com rodas, lona de açafrão e caixas de frutas |
+| Galinheiro | Abrigo elevado, rampa, ovos e cata-vento |
+| Lume | Arco de basalto e cristais azuis |
+| Praça | Quiosque da Gazeta com exemplares no balcão |
+
+Para regenerar apenas as fachadas, rode `node tools/fachadas.js` na raiz com `@napi-rs/canvas` disponível. O jogo usa o PNG já incluído em `arte/fachadas.png`. Os 12 desenhos de 144 × 160 pixels têm âncora em (72, 146). Quatro colunas por três linhas formam a versão diurna. As três linhas seguintes guardam a arte noturna. Na última faixa há doze quadros do rotor. O desenho e o mapa usam as mesmas imagens. O relógio, a fumaça, as brasas e os brilhos são desenhados em View.gd.
+
+## Superfície
+Vila de 88 × 68 e fazenda de 84 × 68 casas. A tecla M ou View abre o mapa e marca um dos 11 destinos. As duas áreas compartilham relógio, progresso e economia. Cada jogador tem sua posição e transição. A edição de aparência inclui 10 cabelos, 5 opções de rosto e 4 de acessório.
+
+Os PNGs e a grade de navegação já estão incluídos. Para regenerar, execute `node tools/porto.js` e `node tools/vale.js` na raiz do projeto com `@napi-rs/canvas` disponível. O segundo script gera Terrain.gd, os mapas, a vegetação, os pontos de nado e as máscaras de acesso. Preserve as posições existentes se alterar o gerador para manter os saves.
+
+## Base subterrânea • Lume 1.6
 
 Importe project.godot no Godot 4.8 estável. O arquivo jogar.bat desta pasta procura o editor em GODOT_EXE, na pasta do projeto ou no PATH. O ZIP de Windows inclui o motor. O Guia.txt explica o início da campanha, os controles e a mudança de salvamento.
 
@@ -57,4 +188,4 @@ godot --headless --export-pack Windows ../Lume.pck
 
 Os testes usam eventos simulados e nomes temporários com prefixo CheckLume12_. Cobrem migração, persistência de personagens em dois mundos, alternância solo e dupla, botões, estações e menus. Inclui kits iniciais, combate, mapas, luzes, geração por semente, coop local, fabricação, automação, descoberta, gravação e recuperação. Os encontros acelerados reposicionam a dupla, atribuem armas e usam invulnerabilidade para verificar as transições. Não medem dificuldade em tempo real. A opção adicional --frames registra comandos de desenho em JSON.
 
-Para recompilar o executável, instale os modelos de exportação do Godot 4.8. Escolha Windows Desktop x86_64 e mantenha o pacote PCK junto ao executável de mesmo nome. A 1.6 abre diretamente os mundos e personagens das versões 1.2 a 1.5. O nome do aplicativo e o formato dos arquivos de salvamento foram mantidos.
+Para recompilar o executável, instale os modelos de exportação do Godot 4.8. Escolha Windows Desktop x86_64 e mantenha o pacote PCK junto ao executável de mesmo nome. Plant & Hunt usa um diretório de dados próprio. Não importe salvamentos do Lume.

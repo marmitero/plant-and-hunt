@@ -1,20 +1,64 @@
-![Lume das Marés • Guia de campo • Versão 1.6](guia/capa.png)
+# Plant & Hunt · Porto de Cima
 
-<h1 align="center">Lume das Marés · 1.6</h1>
+**0.5.1d aprovada** · Windows x64 · Godot 4.8 · Português brasileiro · Solo ou dois jogadores locais
 
-<p align="center"><strong>RPG de exploração e sobrevivência em pixel art</strong><br>1 ou 2 jogadores no mesmo PC · Windows x64 · Português brasileiro · Godot 4.8</p>
+[**Baixar o jogo para Windows**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.1d.zip)　·　[**Baixar o projeto Godot**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.1d.zip)　·　[Primeiros passos](jogo/LEIA-ME.txt)　·　[Histórico de versões](CHANGELOG.md)
 
-<p align="center">
-<a href="https://github.com/marmitero/projeto-lume/archive/refs/heads/windows-1.6.zip"><strong>⬇ Baixar o jogo para Windows</strong></a>　　
-<a href="https://github.com/marmitero/projeto-lume/archive/refs/heads/godot-1.6.zip"><strong>⬇ Baixar o projeto Godot</strong></a>
-</p>
+![A fazenda Volta do Rio ao meio-dia, com o relógio e o cinto de ferramentas](guia/porto/Plant-and-Hunt-0.5.1d-HUD.png)
 
-<p align="center"><a href="#colossos">Seis novos colossos</a>　·　<a href="#ecos">Como convocar ecos</a>　·　<a href="#bestiario">79 criaturas</a>　·　<a href="#comandos">Controle com um analógico</a></p>
+Um anúncio no jornal promete uma fazenda por 240 coroas. No cartório, Benta entrega duas chaves. A segunda traz o número da sua casa seguido de uma letra B. E quando a primeira cesta de legumes chega ao balcão, quem reconhece os cristais de sal no fundo é um sobrevivente de um naufrágio longe do mar.
 
-> “A luz apagou e os barcos perderam a costa.”<br>
-> — Pergaminho da Praia do Farol
+Em **Porto de Cima**, você decide quanto tempo dedicar à investigação. Há **32 episódios em oito atos**, quatro desfechos e uma vila inteira com quem negociar. Abaixo da fazenda, o portal leva às nove regiões do Lume.
 
-A primeira árvore da praia dá madeira suficiente para uma bancada. A partir daí, você decide se vai cavar ao norte em busca de cobre, atravessar a enseada com uma ponte ou seguir o eco da primeira criatura. **Nove guardiões protegem os selos que reacendem o farol.** A última batalha acontece no Abismo Violeta, mas você pode continuar morando, pescando e construindo no mesmo mundo.
+[Primeiro dia](#primeiro-dia) · [Ferramentas](#ferramentas) · [Cooperativo](#dupla) · [Guia do Lume](#indice) · [Bestiário](#bestiario) · [Projeto e salvamentos](#projeto)
+
+<a id="primeiro-dia"></a>
+
+## Seu primeiro dia
+
+1. Extraia o [ZIP de Windows](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.1d.zip) inteiro em uma pasta nova e abra **jogar.bat**. Mantenha as pastas `motor` e `dados` juntas. O atalho prepara o jogo offline na primeira execução.
+2. Escolha solo ou dupla e um perfil por pessoa. No anúncio, vá ao balcão de Benta. A compra deixa **60 coroas** para começar.
+3. Abra o caderno com **Tab / Y** e procure Nilo. Para ir direto à fazenda, siga a estrada a oeste da vila. **M / View** abre o mapa e permite marcar o destino.
+4. Prepare a terra com a enxada, troque para as sementes e termine com o regador. Guarde seis madeiras e 20 coroas para construir sua primeira banca.
+
+| Lugar | O que fazer |
+|---|---|
+| Volta do Rio | Escolha onde cultivar, cuide das galinhas e abra uma banca. Cada estação dura 28 dias e traz dois cultivos. |
+| Casa Fio e Barlavento | Compare horários, ofertas e preços. Você pode apoiar um concorrente ou permanecer independente. |
+| Praça e cartório | Leia a Gazeta, conheça os 12 moradores e compre uma taverna, um armazém ou uma loja de equipamentos. |
+| Caderno | Acompanhe vínculos, favores, decisões e estoque. Contrate ajuda para os canteiros, a cozinha, a forja ou o atendimento. |
+| Portal do Lume | Entre na caverna pela fazenda. Para voltar, interaja com um portal e escolha **Voltar à fazenda**. |
+
+![A praça, a horta, a fazenda ao luar e a tela dividida](guia/porto/Plant-and-Hunt-0.5.1d-Cenas.png)
+
+<a id="ferramentas"></a>
+
+## Cinto de ferramentas
+
+**E / A** fica reservado para interações. A ferramenta atua em uma casa vizinha e uma escolha incorreta preserva o terreno, a planta e as sementes.
+
+| Ação na superfície | Teclado e mouse | Controle |
+|---|---|---|
+| Selecionar | 1–8, Q/R, roda ou clique na barra | LB / RB |
+| Trabalhar | F à frente ou clique esquerdo ao lado | X à frente |
+| Conversar ou entrar | E ou clique direito | A |
+| Priorizar conversa perto de uma porta | X | B |
+| Abrir o guia ilustrado | H | R3 |
+| Caderno e mapa | Tab e M | Y e View |
+
+[Ver a demonstração de preparo, plantio e rega](guia/porto/Plant-and-Hunt-0.5.1d-Ferramentas.mp4)
+
+![Guia da fazenda com machado, picareta, foice, enxada, regador, sementes e cesta](guia/porto/Plant-and-Hunt-0.5.1d-Guia.png)
+
+<a id="dupla"></a>
+
+## Duas pessoas, uma fazenda
+
+Escolha teclado e mouse com um controle ou dois controles. Cada viajante tem câmera, cinto, direção e destino próprios. Um pode explorar a vila enquanto o outro rega a horta. A família compartilha o relógio, a produção e o caixa. Para atravessar o portal do Lume, a dupla confirma a viagem.
+
+## Guia subterrâneo · Lume das Marés
+
+A partir desta seção, as regras e os atalhos se referem à caverna. O Lume conserva a mochila, as ferramentas e o sistema de combate da expedição 1.6. As imagens históricas do guia podem exibir a interface anterior.
 
 ![A praia, o farol e a primeira enseada](guia/telas/praia.png)
 
@@ -47,9 +91,7 @@ As duas etapas estão incluídas na 1.6. Quem já conquistou selos pode voltar a
 
 ## Jogar em casa
 
-1. [Baixe a edição Windows x64](https://github.com/marmitero/projeto-lume/archive/refs/heads/windows-1.6.zip) e extraia a pasta inteira. Abra **jogar.bat**. Na primeira vez, o atalho descompacta o motor automaticamente. Mantenha a pasta `motor` junto do arquivo `Lume.pck`.
-2. Selecione **Jogar** e o modo de entrada. Crie um mundo ou escolha um existente. O nome, a dificuldade e a semente pertencem ao mundo.
-3. Escolha ou crie um personagem. Na dupla, confirme primeiro J1 e depois J2. Cada pessoa usa um perfil diferente.
+Use a seleção de perfis do Plant & Hunt e o portal da fazenda para começar a expedição.
 
 | Modo | J1 | J2 |
 |---|---|---|
@@ -730,11 +772,11 @@ A esquiva concede 0,31 segundo de invulnerabilidade e recarrega em 1,23 segundo.
 
 ## Partidas e projeto
 
-**Salvamento** · O jogo salva a cada 30 segundos de simulação e ao sair normalmente. Para fazer backup, feche o jogo e copie a pasta inteira `%APPDATA%\Godot\app_userdata\Lume das Marés`. A versão 1.6 abre partidas da 1.2 até a 1.5. Extraia cada atualização em uma pasta própria.
+**Salvamento** · O jogo salva a cada 30 segundos de simulação e ao sair normalmente. Para fazer backup, feche o jogo e copie a pasta inteira `%APPDATA%\Godot\app_userdata\Plant and Hunt`. Os mundos das versões anteriores do Plant & Hunt podem ser retomados. Extraia cada atualização em uma pasta própria.
 
 - **Personagem** leva aparência, mochila, equipamentos, habilidades e talentos para outros mundos, inclusive itens do Criativo. Para começar do zero, crie outro viajante.
 - **Mundo** guarda semente, descobertas, construções, baús, selos da campanha e vitórias nos ecos. Cada visitante tem posição, cama, marca e pedidos próprios nesse mundo.
-- **Recuperação** mantém um catálogo anterior e alterna três arquivos de dados por mundo. O [manual](jogo/LEIA-ME.txt) explica a importação de partidas antigas.
+- **Recuperação** mantém um catálogo anterior e alterna três arquivos de dados por mundo. O [manual](jogo/LEIA-ME.txt) explica os comandos e o início da campanha.
 
 | Pasta | Conteúdo |
 |---|---|
@@ -744,15 +786,16 @@ A esquiva concede 0,31 segundo de invulnerabilidade e recarrega em 1,23 segundo.
 
 ### Abrir no Godot 4.8
 
-[Baixe o projeto editável](https://github.com/marmitero/projeto-lume/archive/refs/heads/godot-1.6.zip), extraia o ZIP e importe **project.godot** no editor. Se você clonou a branch principal, abra [projeto/project.godot](projeto/project.godot). Use **F5** para jogar. Para exportar, instale os modelos de exportação do Godot 4.8 e escolha uma pasta de saída para o perfil Windows. Mantenha `Lume.exe` e `Lume.pck` juntos.
+[Baixe o projeto editável](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.1d.zip), extraia o ZIP e importe **project.godot** no editor. Se você clonou a branch principal, abra [projeto/project.godot](projeto/project.godot). Use **F5** para jogar. Para exportar, instale os modelos de exportação do Godot 4.8 e escolha uma pasta de saída para o perfil Windows. Mantenha `Plant-and-Hunt.exe` e `Plant-and-Hunt.pck` juntos.
 
-A edição 1.6 passou por 323 verificações automatizadas no projeto e outras 323 no pacote exportado. Os testes usam entradas simuladas e encontros acelerados. A migração de uma partida da 1.5 também foi conferida com dois perfis.
+A 0.5.1d passou por 553 verificações no projeto e outras 553 nos dados exportados. Veja o [registro da versão](CHANGELOG.md).
 
 Na pasta que contém `project.godot`, com o comando `godot` disponível no PATH, rode os testes de integração.
 
 ```sh
 godot --headless --import
 godot --headless -- --test
+godot --headless -- --test --porto
 ```
 
 O [guia técnico](projeto/README.md) detalha a arquitetura, os testes e o sistema de água. Para consultar o balanceamento da versão 1.6, veja [World.gd](projeto/World.gd). A organização dos perfis está em [Expeditions.gd](projeto/Expeditions.gd).
@@ -763,4 +806,4 @@ As figuras usam os sprites e as camadas do jogo. Os retratos animados percorrem 
 
 Arte e conteúdo de **Lume das Marés** · Música original gerada com Sound · Efeitos sintetizados · Tipografia [DejaVu](projeto/Fonte.txt) · [Godot Engine](projeto/Godot.txt) e [bibliotecas](projeto/Godot-Bibliotecas.txt).
 
-[Voltar ao guia](#indice)　·　[Baixar o jogo](https://github.com/marmitero/projeto-lume/archive/refs/heads/windows-1.6.zip)
+[Voltar ao guia](#indice)　·　[Baixar o jogo](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.1d.zip)

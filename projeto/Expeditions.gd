@@ -5,6 +5,7 @@ extends "res://World.gd"
 const WORLD_KEYS=["known","explored","linked","gates","mode","worldseed","progress","victory","elapsed","enemies","bosses","ruins","grid","wear","boxes","plants","machines","seen","solved","alive"]
 const PORTABLE=["uid","label","look","job","hp","mp","food","inv","gear","tal","xp","slot","bar","buff","slow","dur","water","disabled","recent","summon"]
 const LOCAL=["x","spawn","quests","tasks","mark"]
+var town=preload("res://Porto.gd").new()
 var catalog={"format":12,"people":[],"worlds":[]}
 var travelers=[]
 var slot=0
@@ -106,7 +107,10 @@ func save_game():
 		p.uid=uid
 		next.people[uid]=fields(p,PORTABLE)
 		visitors[uid]=fields(p,LOCAL)
+		visitors[uid].surface=town.s.up
 	body.visitors=visitors
+	if not town.s.is_empty():town.s.state=rng.state
+	body.porto=town.s
 	var entry=next.worlds[slot]
 	entry.seals=progress;entry.gen+=1
 	var path=world_file(slot,entry.gen)
@@ -149,7 +153,17 @@ func play():
 	else:
 		worldseed=entry.seed;mode=entry.difficulty;generate()
 	scene="play";shown=victory;disconnected=false
+	town.begin(self,loaded)
+	if town.s.own:
+		# Until 0.3 the last expedition set a single flag for the entire world.
+		# Migrate all previous visitors before a new party can change that flag.
+		for entry_uid in visitors:
+			if not visitors[entry_uid].has("surface"):
+				visitors[entry_uid].surface=town.s.up
+		# The cave is shared in local co-op. A first visit always starts outside.
+		town.s.up=travelers.any(func(uid):return visitors.get(uid,{}).get("surface",true))
 	make_views();save_game();sound(3)
+	if town.s.up:return
 	for p in party:
 		var key="Y" if devices[p.id]>=0 else "Tab"
 		note(p,"Árvore com mãos livres  •  "+key+"  Mochila  •  4 madeiras para bancada" if not loaded else compass(p),5)

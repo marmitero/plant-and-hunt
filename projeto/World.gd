@@ -484,6 +484,13 @@ func build(p,q,t):
 func recall(p):
 	p.act={};p.swing=0;p.x=pos(HOME+Vector2i(p.id*2-1,2));discover(p,true);p.line=null;p.ifr=3;p.menu=0
 	burst(p.x,"6efdf2");sound(3)
+func portal_near(p):
+	var q=tile(p.x)
+	var k=zone(q)
+	if k<0 or k>=gates.size():return null
+	var at=center(k)
+	if near(q,at)<=3 and cell(at) in ["beacon","gate"]:return at
+	return null
 func interact(p):
 	if p.line!=null:
 		if p.fish<=0 and p.fish>=-2.4:
@@ -497,6 +504,9 @@ func interact(p):
 	if t=="sea" and p.bar[p.slot]=="can":water(p,q);return
 	if t=="sea" and quantity(p,"rod"):
 		splash(pos(q),18);p.line=q;p.fish=randf_range(1.6,4.2);note(p,"Aguarde a fisgada…");return
+	if not t in usable:
+		var portal=portal_near(p)
+		if portal!=null:q=portal;t=cell(q)
 	if not t in usable and not p.get("pad",false):
 		var best=2.6
 		for x in range(-2,3):
@@ -511,7 +521,7 @@ func interact(p):
 			if t=="beacon" and progress==9 and not victory:
 				victory=true;sound(3);burst(p.x,"ffee69",70);return
 			if zone(q) not in linked:linked.append(zone(q));linked.sort()
-			p.menu=4;p.row=0
+			p.menu=4;p.row=0;p.nt=0
 		"bench","oven","pot","merchant","anvil":
 			p.menu=1;p.station=q;p.tab={"bench":0,"oven":9,"pot":2,"merchant":4,"anvil":1}[t];p.row=0;p.nt=0
 		"grave":

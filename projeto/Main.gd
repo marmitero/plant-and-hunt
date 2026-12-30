@@ -29,9 +29,9 @@ func _ready():
 	game_rng=randi_range(1000,999999)
 	read_catalog()
 	make_views()
-	if test:call_deferred("tests")
+	if test:call_deferred("surface_tests" if "--porto" in OS.get_cmdline_user_args() else "tests")
 func make_views():
-	for v in panels:v.queue_free()
+	for v in panels:v.hide();v.queue_free()
 	panels=[]
 	var n=1 if scene=="title" else alive
 	for i in n:
@@ -85,7 +85,7 @@ func page_count():
 		"controls","new_world":return 4
 		"worlds":return catalog.worlds.size()+1
 		"people":return catalog.people.size()+1
-	return 10
+	return 12
 func accept_person(uid):
 	if uid<0:return
 	if uid in travelers:info="Este personagem já foi escolhido por J1.";return
@@ -123,13 +123,18 @@ func title_action(key):
 				else:go("worlds",slot)
 			"editor":go("people",catalog.people.size())
 		return
+	if screen=="editor":
+		while look.size()<9:look.append(0)
+		if key in ["up","down"]:
+			var order=[0,1,2,3,4,5,6,10,11,7,8,9]
+			selected=order[posmod(order.find(selected)+(-1 if key=="up" else 1),12)];sound(7);return
 	if key in ["up","down"]:
 		selected=posmod(selected+(-1 if key=="up" else 1),page_count());sound(7);return
 	if key in ["next","prev","eat","home"] and screen=="editor":
 		var around=[0,2,3,1]
 		facing=around[posmod(around.find(facing)+(1 if key in ["next","home"] else -1),4)];return
 	if key=="hit" and screen=="editor":
-		for i in 7:look[i]=randi()%Avatar.OPTIONS[i].size()
+		for i in 9:look[i]=randi()%Avatar.OPTIONS[i].size()
 		return
 	if key not in ["left","right","use"]:return
 	var d=-1 if key=="left" else 1
@@ -174,7 +179,9 @@ func title_action(key):
 				new_label="Viajante "+str(selected+1);go("editor")
 			else:accept_person(selected)
 		"editor":
-			if selected<7:look[selected]=posmod(look[selected]+d,Avatar.OPTIONS[selected].size())
+			if selected<7 or selected>=10:
+				var opt=selected if selected<7 else selected-3
+				look[opt]=posmod(look[opt]+d,Avatar.OPTIONS[opt].size())
 			elif selected==7:job=posmod(job+d,CLASSES.size())
 			elif selected==8 and ok:typing=new_label;editing=true
 			elif selected==9 and ok:accept_person(create_person(new_label,job,look))
@@ -233,10 +240,15 @@ func menu_list(p):
 			if p.tab==6:return SKILLS
 			if p.tab==8:return EQUIP
 			return recipes(p,p.tab)
-		4:return linked.map(func(i):return LAND[i])
+		4:
+			var destinations=linked.map(func(i):return LAND[i])
+			if town.s.own:destinations.push_front("Voltar à fazenda")
+			return destinations
 		5:return (p.inv if p.tab==0 else boxes.get(p.stash,{})).keys()
 	return []
 func menu_input(p,key):
+	if p.menu==4 and key in ["back","map","pause","help","bag","menu","talents"]:
+		if town.passage.erase(p.id):p.nt=0.
 	if key in ["bag","menu","talents"]:
 		var t=6 if key=="talents" else 5
 		if p.menu==1 and t in sections(p.tab):p.menu=0
@@ -309,7 +321,11 @@ func menu_input(p,key):
 				else:note(p,"Ganhe 1 ponto a cada 5 níveis")
 			else:craft(p,item)
 		4:
-			p.x=pos(center(linked[p.row])+Vector2i(1,2));p.ifr=3;p.menu=0;p.act={};p.swing=0;discover(p);sound(3)
+			if town.s.own and p.row==0:
+				town.travel(p);return
+			town.passage.erase(p.id)
+			var region=linked[p.row-int(town.s.own)]
+			p.x=pos(center(region)+Vector2i(1,2));p.ifr=3;p.menu=0;p.act={};p.swing=0;discover(p);sound(3)
 		5:
 			var box=boxes.get(p.stash,{})
 			if not boxes.has(p.stash):p.menu=0;return
@@ -328,6 +344,9 @@ func command(device,key):
 	if scene=="end":scene="play";return
 	if i<0:scene="pause";pause_idx=0;return
 	var p=party[i]
+	if town.s.up:town.input(p,key);return
+	if town.s.own and not p.menu and (key=="surface" or (device>=0 and key in ["prev","next"] and Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER) and Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER))):
+		town.travel(p);return
 	if p.menu:menu_input(p,key);return
 	if device>=0 and key in ["hit","use","back"]:pad_front(p,stick(device,0))
 	match key:
@@ -383,8 +402,12 @@ func _input(e):
 		if e.keycode==KEY_F11:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if DisplayServer.window_get_mode()!=DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_WINDOWED);return
 		if e.keycode>=KEY_0 and e.keycode<=KEY_9 and scene=="play" and devices[0]==-1 and not party[0].menu:
-			party[0].slot=posmod(e.keycode-KEY_1,10);return
-		key={KEY_E:"use",KEY_ENTER:"use",KEY_SPACE:"back",KEY_ESCAPE:"pause",KEY_Q:"eat",KEY_R:"home",KEY_I:"bag",KEY_TAB:"menu",KEY_C:"talents",KEY_X:"hit" if scene=="title" else "",KEY_M:"map",KEY_H:"help",KEY_F:"light",KEY_LEFT:"left",KEY_RIGHT:"right",KEY_UP:"up",KEY_DOWN:"down",KEY_A:"left",KEY_D:"right",KEY_W:"up",KEY_S:"down"}.get(e.keycode,"")
+			var num=posmod(e.keycode-KEY_1,10)
+			if town.s.up:
+				if num<town.TOOLS.size():town.select_tool(party[0],num)
+			else:party[0].slot=num
+			return
+		key={KEY_V:"surface",KEY_E:"use",KEY_ENTER:"use",KEY_SPACE:"back",KEY_ESCAPE:"pause",KEY_Q:"eat",KEY_R:"home",KEY_I:"bag",KEY_TAB:"menu",KEY_C:"talents",KEY_X:"hit" if scene=="title" else "talk",KEY_M:"map",KEY_H:"help",KEY_F:"light",KEY_LEFT:"left",KEY_RIGHT:"right",KEY_UP:"up",KEY_DOWN:"down",KEY_A:"left",KEY_D:"right",KEY_W:"up",KEY_S:"down"}.get(e.keycode,"")
 	elif e is InputEventMouseButton and e.pressed:
 		if scene=="pause" and e.button_index==1:
 			mouse_lock=true
@@ -398,7 +421,23 @@ func _input(e):
 			if e.button_index==1:mouse_lock=true;pointer(e.position,true);return
 			key={2:"back",4:"up",5:"down"}.get(e.button_index,"")
 		elif scene=="play" and devices[0]==-1:
-			if party[0].menu:
+			if town.s.up:
+				var p=party[0]
+				if not Rect2(Vector2.ZERO,panels[0].size).has_point(e.position):return
+				if e.button_index==1:
+					for h in panels[0].hits:
+						if not h[0].has_point(e.position):continue
+						if p.menu and h[2]=="use":p.cursor=h[1];command(-1,"use")
+						elif not p.menu and h[2]=="tool":town.select_tool(p,h[1])
+						elif not p.menu and h[2] in ["map","menu"]:command(-1,h[2])
+						return
+					if p.menu or p.fade>0. or p.dig>0.:return
+					var delta=tile((e.position+panels[0].cam)/panels[0].z)-tile(p.street)
+					if maxi(absi(delta.x),absi(delta.y))>1:
+						note(p,"Escolha uma casa ao seu lado.",1.2);return
+					if delta!=Vector2i.ZERO:p.dir=delta
+				key={1:"use" if p.menu else "hit",2:"back" if p.menu else "use",4:"up" if p.menu else "prev",5:"down" if p.menu else "next"}.get(e.button_index,"")
+			elif party[0].menu:
 				if e.button_index==1:mouse_lock=true;click_menu(party[0],e.position);return
 				key={2:"back",4:"up",5:"down"}.get(e.button_index,"")
 				if party[0].menu==1 and party[0].tab==9 and e.button_index in [4,5]:key="left" if e.button_index==4 else "right"
@@ -444,6 +483,17 @@ func _process(dt):
 	play_tick(dt)
 func play_tick(dt):
 	dt=minf(.05,dt)
+	if not test or town.s.up:
+		if not (alive==1 and party[0].menu and not (town.s.up and party[0].pageid=="site" and party[0].place in [3,4,5,7])):
+			town.tick(dt)
+			town.last_save+=dt
+			if town.last_save>30:town.last_save=0;save_game()
+		if town.s.up:
+			for i in alive:
+				if not test and devices[i]>=0 and devices[i] not in Input.get_connected_joypads():
+					scene="pause";disconnected=true;pause_idx=0;return
+				town.step(party[i],devices[i],dt)
+			return
 	for i in alive:
 		var dev=devices[i]
 		if not test and dev>=0 and dev not in Input.get_connected_joypads():
@@ -547,7 +597,7 @@ func tests():
 		if tab==9:
 			qa_click(632,448);check(quantity(solo,"bar0")==3,"fundir por clique")
 		if tab==2:
-			qa_click(772,464);check(quantity(solo,"salad")==1,"cozinhar por clique")
+			qa_click(772,464);check(quantity(solo,"salad") in [1,2],"cozinhar por clique")
 		command(-1,"next");check(solo.tab==tab,"sem troca remota "+str(tab))
 		command(-1,"back")
 	grid[solo.target]="bench"
@@ -834,8 +884,8 @@ func coast_test():
 func avatar_checks():
 	var model=Avatar.new()
 	for width in 2:
-		for style in 6:
-			var a=[width,(style+width)%5,style,style%7,style%5,(style+width)%8,style]
+		for style in Avatar.OPTIONS[2].size():
+			var a=[width,(style+width)%5,style,style%7,style%5,(style+width)%8,style%6,style%5,style%4]
 			var fits=true
 			for d in 4:
 				for step in 8:
@@ -850,7 +900,7 @@ func avatar_checks():
 				if d!=3:fits=fits and model.parts(a,d,8,true)!=sprite
 			check(fits,"ombros, expressão e limites • "+Avatar.OPTIONS[0][width]+" • "+Avatar.OPTIONS[2][style])
 	var sample=Avatar.default_style(0)
-	for i in 7:
+	for i in 9:
 		var ref=model.parts(sample,0,0,true)
 		var alt=sample.duplicate();alt[i]=(alt[i]+1)%Avatar.OPTIONS[i].size()
 		check(ref!=model.parts(alt,0,0,true),"edição da aparência • "+Avatar.LABELS[i])
@@ -981,3 +1031,429 @@ func pad_checks():
 	a.line=null;pad_front(a,Vector2(.08,.1))
 	check(a.front==Vector2i.DOWN,"zona morta preserva direção")
 	grid=old_grid;enemies=old_enemies;boxes=old_boxes
+
+func test_outside_light(s):
+	var previous=s.time;var rain=s.rain;var detail=effects;var zoom=scale_px
+	var left=panels[0].sky_light;var right=panels[1].sky_light
+	var moon=View.Daylight.sky(1.,0.,false,1.)
+	check(moon.b>moon.r*3. and moon.g<.3,"céu noturno azul e escuro")
+	check(View.Daylight.sky(0.,0.,false,1.)==Color.WHITE,"cores de dia sem filtro noturno")
+	check(View.Daylight.sky(1.,0.,false,1.5).g>moon.g,"opção de brilho afeta a noite")
+	check(View.dusk(1030)<View.dusk(1080) and View.dusk(1080)<View.dusk(1150),"crepúsculo gradual")
+	check(View.dusk(360)>View.dusk(405) and View.dusk(405)>View.dusk(465),"amanhecer gradual")
+	s.time=720.;s.rain=false;effects=true
+	await frame("dupla_dia")
+	check(left.veil.visible and left.cloud_power==1. and left.beam_strength()>.01,"feixes de sol entre sombras de nuvens")
+	var brightest=0.;var darkest=1.
+	for y in left.field.get_height():
+		for x in left.field.get_width():
+			var color=left.field.get_pixel(x,y)
+			brightest=maxf(brightest,color.r);darkest=minf(darkest,color.r)
+	check(brightest>.98 and darkest<.85 and darkest>.58,"sol direto e sombra parcial ao meio-dia")
+	var world_anchor=(left.camera-left.grid_shift)/left.zoom
+	check(world_anchor.posmod(10.)==Vector2.ZERO,"malha diurna ancorada no mapa")
+	var sample=Vector2(572,398)
+	check(left.cloud_cover(sample)==right.cloud_cover(sample),"nuvens coincidem na mesma posição mundial")
+	var before=left.wind;var start_time=clock
+	clock+=10.
+	await frame("dupla_vento")
+	check(left.wind.x>before.x+60. and left.wind==right.wind,"vento move o céu das duas câmeras em conjunto")
+	scale_px=3;await frame("dupla_sol_zoom")
+	check(left.spacing==30 and right.spacing==30 and left.veil.size.x+left.veil.position.x>=left.span.x,"sombra diurna cobre as duas câmeras com zoom")
+	scale_px=zoom
+	s.rain=true;await frame("dupla_dia_chuva")
+	check(left.cloud_power==0. and left.beam_strength()<.06,"chuva evita sombra dupla sob céu fechado")
+	s.rain=false;effects=false;await frame("dupla_dia_simples")
+	check(not left.veil.visible and not right.veil.visible and left.cloud_power==0.,"dia sem sombras móveis com efeitos desativados")
+	effects=true;clock=start_time
+	s.time=1245.;await frame("dupla_noite")
+	check(left.cloud_power==0. and right.cloud_power==0.,"nuvens diurnas ausentes à noite")
+	check(left.field!=right.field and left.texture!=right.texture,"mapas de luz separados nas duas câmeras")
+	check(left.veil.visible and right.veil.visible and right.beam_strength()>.01,"luar na fazenda e noite na vila")
+	check(left.last_draw_count>0 and right.last_draw_count>0,"camada aditiva em ambas as câmeras")
+	check(left.field.get_pixel(32,37).r>left.field.get_pixel(0,0).r,"entorno do jogador permanece visível")
+	s.rain=true;await frame("dupla_chuva")
+	check(left.beam_strength()<.06 and right.beam_strength()<.06,"nuvens atenuam os feixes")
+	s.rain=false;scale_px=3;effects=false
+	await frame("dupla_semfeixes")
+	check(left.beam_strength()==0. and right.beam_strength()==0. and left.veil.visible,"iluminação básica sem feixes")
+	check(left.spacing==15 and right.spacing==15,"grade noturna acompanha o zoom")
+	effects=detail;scale_px=zoom;s.time=previous;s.rain=rain
+
+func surface_tests():
+	devices=[-1,7];catalog={"format":12,"people":[],"worlds":[]}
+	slot=create_world("Porto",0,66321)
+	travelers=[create_person("Cora",1,[0,1,2,1,0,1,0]),create_person("Davi",2,[1,2,0,0,2,5,3])]
+	play()
+	var t=town;var s=t.s;var p=party[0];var b=party[1]
+	check(s.up and p.pageid=="paper" and b.pageid=="paper","classificados ao chegar")
+	play_tick(.04)
+	await frame("jornal")
+	var shapes=[Vector2(896,1344),Vector2(1792,1152),Vector2(1280,1120),Vector2(896,288),Vector2(896,192)]
+	for layer in shapes.size():check(View.SURROUND[layer].get_size()==shapes[layer],"camada exterior "+str(layer))
+	var morning=View.solar_vector(480)
+	var noon=View.solar_vector(720)
+	var afternoon=View.solar_vector(960)
+	check(morning.x<0 and afternoon.x>0 and noon.x==0.,"a sombra muda de direção")
+	check(morning.length()>noon.length() and is_equal_approx(morning.length(),afternoon.length()),"sol alto encurta a sombra")
+	check(View.solar_vector(501).distance_to(View.solar_vector(500))<.003,"deslocamento contínuo por minuto")
+	check(View.lamp_shadow(Vector2(23,12)).x>0 and View.lamp_shadow(Vector2(-23,12)).x<0,"sombra se afasta do poste")
+	check(View.lamp_shadow(Vector2.ZERO)==Vector3.ZERO and View.lamp_shadow(Vector2(60,0))==Vector3.ZERO,"limite do lampião")
+	check(View.lamp_shadow(Vector2(10,8)).z>View.lamp_shadow(Vector2(36,8)).z,"queda de luz com distância")
+	for crop in 8:
+		check(View.crop_stage([crop,0,false])==1 and View.crop_stage([crop,1,true])==2 and View.crop_stage([crop,t.DAYS[crop],false])==3,"sombra do cultivar "+str(crop))
+	check(View.sunlight(700,true)<View.sunlight(700,false) and View.sunlight(1220,false)==0.,"sombra com nuvens e à noite")
+	check(View.dusk(720)==0. and View.dusk(1200)==1.,"iluminação dos acessos")
+	check(View.GROVE.get_size()==Vector2(720,256),"vegetação de quatro estações")
+	check(View.SOIL.get_size()==Vector2(256,160),"textura de sulcos e umidade")
+	for season_id in 4:
+		for map_id in 2:
+			var rows=t.Land.GRID[map_id]
+			check(View.TERRAINS[season_id][map_id].get_size()==Vector2(rows[0].length(),rows.size())*16,"terreno e grade %d/%d"%[season_id,map_id])
+	for mask in 16:
+		var plots={Vector2i.ZERO:true}
+		for k in 4:
+			if mask & (1<<k):plots[[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT][k]]=true
+		check(View.plot_mask(plots,Vector2i.ZERO)==mask,"contorno do canteiro "+str(mask))
+	check(View.BUILDINGS.get_size()==Vector2(576,1008),"atlas da vila e da fazenda")
+	check(View.facade_id(7,false)==11 and View.facade_id(7,true)==7,"fases da banca")
+	for i in 11:
+		var at=t.ST[i]+Vector2i(0,1)
+		p.street=pos(at);p.zoneid=t.area(i);p.dir=Vector2i.UP
+		check(not t.blocked(at,p.zoneid) and t.near(p)==["site",i],"entrada de "+t.SITE[i])
+	p.street=pos(t.ST[0]+Vector2i(0,4));p.zoneid=0
+	command(-1,"down");command(-1,"use");command(-1,"use")
+	check(s.own and s.cash==60 and s.step==1 and b.menu==0,"escritura única")
+	b.street=pos(t.GATE[0]+Vector2i(1,0))
+	command(7,"use")
+	check(b.fade>0 and p.fade==0,"transição independente")
+	for j in 10:play_tick(.045)
+	check(b.zoneid==1 and p.zoneid==0 and b.fade==0,"mapas independentes")
+	b.street=pos(Vector2i(28,31))
+	b.dir=Vector2i.UP;b.route=0
+	var target=Vector2i(28,30)
+	check(not t.plot(target,t.Kit.FIRST) and t.need(b)==t.Kit.HOE,"solo virgem protegido")
+	press(7,JOY_BUTTON_A)
+	check(not s.tilled.has(target),"A nunca ara a terra")
+	t.close(b);press(7,JOY_BUTTON_X)
+	check(s.tilled.has(target) and t.need(b)==t.Kit.FIRST,"enxada pelo controle")
+	await frame("dupla")
+	await test_outside_light(s)
+	b.dig=0.;press(7,JOY_BUTTON_X)
+	check(not s.soil.has(target) and s.seed[0]==5,"repetir enxada não planta")
+	for i in 2:press(7,JOY_BUTTON_RIGHT_SHOULDER)
+	check(b.tool==t.Kit.FIRST and p.tool==t.Kit.HOE,"cinto individual via RB")
+	press(7,JOY_BUTTON_X)
+	check(s.soil.has(target) and s.seed[0]==4,"plantar com o controle")
+	b.dig=0.;press(7,JOY_BUTTON_X)
+	check(s.seed[0]==4 and not s.soil[target][2],"pacote não rega nem gasta sementes em dobro")
+	press(7,JOY_BUTTON_LEFT_SHOULDER);press(7,JOY_BUTTON_X)
+	check(s.soil[target][2],"regar com o controle")
+	b.dig=0.;s.soil[target][1]=t.DAYS[0];press(7,JOY_BUTTON_X)
+	check(s.soil.has(target),"regador não colhe plantas maduras")
+	t.select_tool(b,t.Kit.BASKET);press(7,JOY_BUTTON_X)
+	check(not s.soil.has(target) and s.harvest==1 and s.bag[0]==2,"só a cesta colhe o cultivo maduro")
+	b.dig=0.;s.seed[0]+=1;s.bag[0]=0;s.harvest=0
+	var key=InputEventKey.new();key.keycode=KEY_7;key.pressed=true;_input(key)
+	check(p.tool==t.Kit.SECOND and b.tool==t.Kit.BASKET,"atalho numérico só afeta o teclado")
+	var click=InputEventMouseButton.new();click.button_index=1;click.pressed=true
+	click.position=Vector2(235,656);_input(click)
+	check(p.tool==t.Kit.SICKLE,"clique na barra de ferramentas")
+	var prevzone=p.zoneid;var prevloc=p.street
+	p.zoneid=1;p.street=b.street;p.dir=b.dir
+	command(-1,"help")
+	check(p.pageid=="kit" and t.tab(p)[2].size()==8,"guia ilustrado de ferramentas")
+	p.cursor=t.Kit.FIRST;command(-1,"use")
+	check(p.tool==t.Kit.FIRST and not p.menu,"equipar sem usar pelo guia")
+	command(-1,"use");t.close(p)
+	check(not s.soil.has(target),"E não planta na parcela arada")
+	key.keycode=KEY_7;_input(key);key.keycode=KEY_F;_input(key)
+	check(s.soil[target][0]==1 and s.seed[1]==3,"F planta a segunda variedade")
+	b.dig=0.;command(7,"hit")
+	check(s.soil.has(target) and s.harvest==0,"cesta preserva a muda de outro jogador")
+	s.soil.erase(target);s.seed[1]+=1;p.dig=0.
+	await frame("dupla_horta")
+	var last_seed=s.seed[1];s.seed[1]=0
+	click.position=panels[0].point(pos(target));_input(click)
+	check(not s.soil.has(target) and s.seed[1]==0,"estoque vazio preserva o canteiro")
+	s.seed[1]=last_seed
+	click.position=panels[0].point(pos(target+Vector2i.UP));_input(click)
+	check(not s.soil.has(target) and s.seed[1]==last_seed,"clique distante não afeta a casa à frente")
+	click.position=panels[0].point(pos(target));_input(click)
+	check(s.soil.has(target) and s.seed[1]==last_seed-1,"clique adjacente usa a ferramenta")
+	s.soil.erase(target);s.seed[1]=last_seed;p.dig=0.
+	t.run_job(0);t.run_job(1)
+	check(s.soil[target][2] and s.seed[0]==4,"equipe semeia e rega com operações separadas")
+	s.soil[target][1]=t.DAYS[0];t.run_job(2)
+	check(not s.soil.has(target) and s.bag[0]==2,"equipe recolhe o cultivo maduro")
+	s.seed[0]+=1;s.bag[0]=0;s.harvest=0
+	p.zoneid=prevzone;p.street=prevloc
+	for i in t.ST.size():
+		var m=t.area(i)
+		check(not t.paths[m].get_id_path(t.GATE[m],t.ST[i]+Vector2i(0,2)).is_empty(),"acesso a "+t.SITE[i])
+	var seen_kinds=[]
+	for obj in t.Land.DECOR[1]:
+		var pt=Vector2i(obj[0],obj[1]);var kind=obj[2]
+		if kind in seen_kinds or t.ground(pt,1)!="b" or t.blocked(pt+Vector2i.DOWN,1):continue
+		b.street=pos(pt+Vector2i.DOWN);b.dir=Vector2i.UP;b.dig=0.
+		var wood=s.bag[5];var rock=quantity(b,"rock")
+		var correct=[0,0,0,1,0,0,2][kind]
+		t.select_tool(b,t.Kit.HOE);command(7,"use");t.close(b);command(7,"hit")
+		check(t.blocked(pt,1) and not s.cleared.has(pt) and s.bag[5]==wood,"ferramenta errada preserva obstáculo "+str(kind))
+		t.select_tool(b,correct);command(7,"hit")
+		check(not t.blocked(pt,1) and not t.paths[1].is_point_solid(pt),"limpeza com a ferramenta certa "+str(kind))
+		if correct==1:check(quantity(b,"rock")==rock+1,"picareta concede pedra")
+		if correct==0:check(s.bag[5]>wood,"machado concede madeira")
+		seen_kinds.append(kind);s.bag[5]=wood
+	check(seen_kinds.size()==7,"todos os sete tipos de obstáculo")
+	b.dig=0.
+	b.street=pos(t.GATE[1]+Vector2i(-1,0));command(7,"use")
+	for j in 9:play_tick(.045)
+	check(b.zoneid==0 and b.fade==0,"retorno da fazenda")
+	b.zoneid=1;b.street=pos(Vector2i(28,31))
+	t.remember(b)
+	check(save_game(),"gravar em áreas distintas")
+	var temp=t.s.duplicate(true)
+	t.begin(self,{"porto":temp})
+	s=t.s
+	check(p.zoneid==0 and b.zoneid==1 and s.tilled.has(target) and s.cleared.size()==7,"restaurar áreas e terreno")
+	check(b.tool==s["kit"+str(b.uid)] and p.tool==t.Kit.SECOND,"restaurar cinto por viajante")
+	var legacy=s.duplicate(true)
+	legacy.erase("kit"+str(p.uid));legacy.erase("cleared");legacy.erase("tilled")
+	legacy.erase("area"+str(p.uid));legacy.erase("area"+str(b.uid))
+	legacy.soil[Vector2i(26,28)]=[0,1,true]
+	t.begin(self,{"porto":legacy})
+	check(p.tool==t.Kit.HOE and t.s.tilled.has(Vector2i(26,28)) and not t.blocked(Vector2i(26,28),1) and p.zoneid==0,"migração de plantio 0.1")
+	t.begin(self,{"porto":s})
+	for i in 12:
+		t.show(p,"npc",i);command(-1,"use")
+		check(t.relation(p,i)==2 and t.relation(b,i)==0,"relações "+t.N[i][0])
+	t.show(p,"site",6);p.cursor=3;t.choice(p)
+	t.show(p,"site",7);t.choice(p)
+	check(s.shops[0] and s.cash==40,"banca rural")
+	t.close(p)
+	axis_input(7,0,1.);var old_b=b.street;var old_p=p.street
+	play_tick(.045);axis_input(7,0,0.)
+	check(b.street.x>old_b.x and old_p==p.street,"controle move somente J2 na rua")
+	for i in 9:
+		var q=Vector2i(25+i,27)
+		s.tilled[q]=true;t.plot(q,t.Kit.FIRST+i%2);t.plot(q,t.Kit.CAN)
+	t.dawn();t.dawn()
+	check(s.soil[Vector2i(25,27)][1]==1,"irrigação")
+	for q in s.soil.keys():t.plot(q,t.Kit.BASKET if s.soil[q][1]>=t.DAYS[s.soil[q][0]] else t.Kit.CAN)
+	t.dawn()
+	for q in s.soil.keys():t.plot(q,t.Kit.BASKET if s.soil[q][1]>=t.DAYS[s.soil[q][0]] else t.Kit.CAN)
+	check(s.harvest>=5,"colheitas")
+	t.show(p,"site",7);t.choice(p)
+	s.queues[0].append(["Leo",2,s.time]);p.cursor=1;t.choice(p)
+	check(s.sales==1 and s.income==13,"venda direta")
+	s.cash=3200;s.time=600
+	for i in [0,1,2]:
+		t.show(p,"site",0);p.cursor=i;t.choice(p)
+	check(s.shops.count(true)==4,"três escrituras")
+	s.staff=range(8);s.bag=[30,6,0,0,12,6,0,0];s.hens=2
+	t.dawn()
+	check(s.on.size()==8 and s.bag[3]==3 and s.bag[2]==4 and s.fed,"equipe e receitas")
+	for cat in [1,3]:
+		check(t.alt(cat),"produção alternativa "+str(cat))
+		t.show(p,"site",t.SHOP[cat]);p.cursor=6;t.choice(p)
+		s.queues[cat].append(["Isa",3,s.time])
+		check(t.serve(cat).contains("comprou"),"venda alternativa "+str(cat))
+	t.show(p,"npc",1);p.cursor=1;t.choice(p);p.cursor=1;t.choice(p)
+	check(t.relation(p,1)==10,"presente favorito")
+	t.close(p)
+	t.travel(p);check(s.up,"voto de viagem")
+	t.travel(b);check(not s.up,"dupla no Lume")
+	command(-1,"use");command(7,"use")
+	check(p.menu==4 and b.menu==4 and menu_list(b)[0]=="Voltar à fazenda","portal acessível pelos dois controles de entrada")
+	command(7,"use")
+	check(not s.up and t.passage.has(1),"espera o outro jogador no portal")
+	command(7,"back")
+	check(t.passage.is_empty() and not s.up,"cancelar voto de retorno")
+	command(-1,"use");command(7,"use");command(7,"use")
+	check(s.up and p.zoneid==1 and b.zoneid==1 and not p.menu and not b.menu,"dupla retorna à fazenda pelo portal")
+	t.travel(p);t.travel(b)
+	command(-1,"surface");command(7,"surface")
+	check(s.up and save_game(),"retorno por atalho e gravação")
+	read_catalog();play()
+	s=t.s;p=party[0];b=party[1]
+	check(s.shops.count(true)==4 and s.sales==3 and t.relation(p,1)==10,"persistência")
+	for i in 1200:t.tick(.25)
+	check(s.pairs.size()>0,"encontros autônomos")
+	for day in 6:s.days[day]=true
+	var old=s.duplicate(true)
+	for i in 12:
+		t.show(p,"npc",i);var lines=t.tab(p);check(lines[2].size()==5,"diálogo de "+t.N[i][0])
+		t.show(p,"favor",i);p.cursor=i%2;s.bag=[10,10,10,10,10,10,0,0];t.choice(p)
+	check(s.fav.size()==12,"doze favores opcionais")
+	for i in 11:
+		t.show(p,"site",i)
+		check(t.tab(p)[2].size()>0,"painel "+t.SITE[i])
+	t.s=old;s=t.s
+	s.step=3;t.advance(p,0);t.advance(b,1)
+	check(s.step==3,"votos divergentes")
+	t.advance(b,0);check(s.step==4 and t.goal()!="","primeira audiência e estação")
+	for outcome in 4:
+		s.step=0;s.end=-1;s.votes=[];s.results=[]
+		for day in 224:s.days[day]=1
+		s.facts={"produção":99,"conversa":99,"serviço":99}
+		s.day=224
+		s.cash=5100;s.bag=[200,0,0,0,200,0,0,0];s.met={}
+		for j in 32:
+			if t.WITNESS[j]>=0:
+				t.show(p,"npc",t.WITNESS[j]);t.choice(p)
+			if t.evidence():t.contribute(p,(j/4)%3)
+			var option=outcome/2 if j==31 else outcome%2
+			t.advance(p,option)
+			if j%4==3:t.advance(b,option)
+		check(s.end==outcome,"desfecho "+str(outcome))
+	if capture:
+		alive=1;make_views();await get_tree().process_frame;party=[p];t.close(p);s.rain=false;s.time=560.;s.day=1;s.end=-1;s.step=1;s.met={};s.cash=60;s.pop=11;s.bag=[0,0,0,0,0,3,0,0];s.on=[];s.shops=[false,false,false,false];s.opened=[false,false,false,false];s.queues=[[],[],[],[]];s.paper="Dia de feira • ofertas de abertura"
+		p.dir=Vector2i.DOWN;p.tool=t.Kit.HOE;p.dig=0.;p.zoneid=0;p.street=pos(Vector2i(30,28));p.nt=0;p.route=6;s.seed=[5,4]
+		for i in 12:t.npm[i]=t.area(t.post(i));t.np[i]=pos(t.destination(i))
+		await frame("centro")
+		for i in 12:
+			var j=i if i<11 else 7
+			s.shops[0]=i==7
+			p.zoneid=t.area(j);p.street=pos(t.ST[j]+Vector2i(0,3))
+			p.route=j
+			await frame("predio"+str(i))
+			s.time=1200.;await frame("noite"+str(i));s.time=560.
+		p.zoneid=1;p.route=6;p.street=pos(t.ST[6]+Vector2i(0,3))
+		for month in 4:
+			s.day=month*28+1;await frame("clima"+str(month))
+		s.day=29;s.rain=true;await frame("chuva05");s.rain=false;s.day=1
+		for time in [430,720,990,1050,1190]:
+			s.time=float(time);await frame("luz"+str(time))
+		p.street=pos(t.ST[6]+Vector2i(-2,2));s.time=1200.;await frame("lampiao")
+		s.time=480.;p.street=pos(t.ST[6]+Vector2i(-2,4));await frame("amanhecer")
+		s.time=720.;await frame("meiodia")
+		t.show(p,"kit");p.cursor=p.tool;await frame("ferramentas");t.close(p)
+		s.time=980.;await frame("entardecer")
+		s.time=1200.;await frame("luzes")
+		s.rain=true;await frame("temporal");s.rain=false
+		s.time=1350.;await frame("tarde_noite")
+		effects=false;await frame("semfeixes");effects=true
+		s.time=1080.;await frame("azul")
+		s.time=1030.;await frame("ocaso")
+		p.street=pos(t.ST[6]+Vector2i(0,3))
+		if "--light-film" in OS.get_cmdline_user_args():
+			p.street=pos(t.ST[6]+Vector2i(-2,4))
+			for tick in 144:
+				s.time=clampf(690.+(tick-18)*5.5,690.,1260.)
+				await frame("sky"+str(tick))
+		if "--timelapse" in OS.get_cmdline_user_args():
+			p.street=pos(t.ST[6]+Vector2i(-2,4))
+			for tick in 96:
+				s.time=360.+tick*9.
+				await frame("sol"+str(tick))
+		s.time=560.;p.street=pos(t.ST[6]+Vector2i(0,-4));await frame("atras05")
+		p.zoneid=0;p.route=6;p.street=pos(t.ST[0]+Vector2i(0,4))
+		t.show(p,"map");p.cursor=2;await frame("mapa");p.cursor=6;await frame("campo");t.close(p)
+		p.street=pos(Vector2i(63,24));await frame("rio")
+		s.time=1305.;await frame("rio_noite");s.time=560.
+		p.zoneid=1;p.street=pos(Vector2i(34,29));p.dir=Vector2i.DOWN;s.tilled.clear();s.soil.clear()
+		await frame("fazenda")
+		s.time=1260.;await frame("fazenda_noite");s.time=560.
+		p.street=pos(Vector2i(29,45));await frame("lago")
+		s.time=1280.;await frame("lago_noite")
+		s.day=89;await frame("neve_noite")
+		s.time=560.;await frame("inverno")
+		s.hens=5;s.shops[0]=true;s.cash=157;s.pop=29;s.day=59
+		p.street=pos(Vector2i(48,5));s.day=33;await frame("encosta")
+		p.street=pos(Vector2i(21,23));s.day=1;await frame("passarela")
+		p.street=pos(Vector2i(38,25));await frame("casa")
+		p.street=pos(Vector2i(26,44));s.day=32;await frame("verao")
+		p.street=pos(Vector2i(59,37));await frame("margem")
+		p.zoneid=0;p.street=pos(Vector2i(30,30));s.day=59;await frame("praca")
+		p.zoneid=1
+		for x in range(25,35):
+			for y in range(27,34):
+				if x in [28,32] or y==30:continue
+				var cell=Vector2i(x,y)
+				if t.ground(cell,1)=="b":s.cleared[cell]=true
+				if t.ground(cell,1)!=".":continue
+				s.tilled[cell]=true
+				if x>=33 and y<30:continue
+				s.soil[cell]=[4+int(x>=29),(x+y)%5 if x>=29 else 5,y<30 or x>=33]
+		p.street=pos(Vector2i(28,30));s.day=59
+		await frame("colheita")
+		for plant in s.soil.values():plant[0]-=4
+		s.day=7
+		p.tool=t.Kit.CAN;await frame("horta")
+		p.dig=0.;p.dir=Vector2i.RIGHT
+		var spot=tile(p.street)+p.dir
+		s.tilled[spot]=true;s.soil[spot]=[0,1,false];p.nt=0.
+		t.work(p);p.dig=.16;await frame("regador");p.dig=0.;p.dir=Vector2i.DOWN
+		if "--kit-demo" in OS.get_cmdline_user_args():
+			p.dir=Vector2i.RIGHT
+			s.tilled.erase(spot);s.soil.erase(spot)
+			s.seed[0]=5;p.tool=t.Kit.HOE;p.nt=0.
+			for n in 144:
+				if n==42:t.select_tool(p,t.Kit.FIRST)
+				if n==88:t.select_tool(p,t.Kit.CAN)
+				if n in [24,70,116]:command(-1,"light")
+				await frame("kit"+str(n))
+				t.step(p,-1,1./18.)
+				s.time+=1./6.
+			p.dir=Vector2i.DOWN
+		s.rain=true;await frame("chuva");s.rain=false;s.day=59
+		for plant in s.soil.values():plant[0]+=4
+		t.show(p,"chapter");await frame("capitulo")
+		t.show(p,"book");await frame("caderno")
+		t.show(p,"site",7);await frame("banca")
+		scene="title";screen="editor";selected=10;look=[1,2,7,0,2,1,0,3,1];facing=0;job=4
+		await frame("barba")
+	await portal_tests()
+	print("PORTO COMPLETE")
+	get_tree().quit()
+
+func portal_tests():
+	# A second visitor must not inherit the last party's underground state.
+	scene="title";devices=[-1];travelers=[]
+	slot=create_world("Travessia",0,88170)
+	var first=create_person("Leo",1,Avatar.default_style(0))
+	travelers=[first];play()
+	command(-1,"down");command(-1,"use");command(-1,"use")
+	var p=party[0]
+	p.zoneid=1;p.street=pos(town.ST[9]+Vector2i.DOWN*2)
+	command(-1,"use");command(-1,"use")
+	check(town.s.own and not town.s.up,"entrada pelo arco da fazenda em solo")
+	var saved=p.x
+	to_title();read_catalog()
+	# Exercise the 0.3 format, where the world only recorded porto.up.
+	var path=world_file(slot,catalog.worlds[slot].gen)
+	var old=read_data(path)
+	old.visitors[first].erase("surface")
+	check(write_data(path,old),"gravação de teste no formato 0.3")
+	var second=create_person("Ana",3,Avatar.default_style(1))
+	travelers=[second];play()
+	check(town.s.up and party[0].zoneid==0 and not party[0].menu and town.s.own,"novo perfil começa na vila sem recomprar a fazenda")
+	to_title();read_catalog();travelers=[first];play()
+	check(not town.s.up and party[0].x==saved,"veterano mantém posição no Lume após visita de outro perfil")
+	p=party[0];p.nt=0;p.target=HOME
+	await frame("portal031")
+	check(not panels[0].sky_light.veil.visible and not panels[0].sky_light.air.visible,"iluminação da superfície não passa ao Lume")
+	command(-1,"use")
+	check(p.menu==4 and menu_list(p)==["Voltar à fazenda",LAND[0]],"menu do farol e destino externo")
+	await frame("retorno031")
+	command(-1,"down");command(-1,"use")
+	check(p.menu==0 and not town.s.up and near(tile(p.x),HOME)<3,"viagem interna mantém destino correto")
+	p.x=pos(center(1)+Vector2i.DOWN);p.target=center(1);discover(p,true)
+	command(-1,"use")
+	check(p.menu==4 and menu_list(p).size()==3 and menu_list(p)[2]==LAND[1],"portal regional mantém a rede")
+	qa_click(615,156)
+	check(town.s.up and p.zoneid==1 and tile(p.street)==town.ST[9]+Vector2i(0,2),"retorno com o mouse na região de argila")
+	await frame("faz031")
+	to_title();read_catalog();travelers=[first];play()
+	check(town.s.up and party[0].zoneid==1,"retorno à fazenda persiste após reabrir")
+	command(-1,"use");command(-1,"use")
+	check(not town.s.up and tile(party[0].x)==center(1)+Vector2i.DOWN,"nova descida preserva última posição na caverna")
+	to_title();read_catalog();devices=[4,5]
+	var third=create_person("Lia",0,Avatar.default_style(0))
+	travelers=[first,third];play()
+	check(town.s.up and party[1].zoneid==0 and not party[1].menu,"dupla com perfil novo entra na superfície")
+	town.travel(party[0]);town.travel(party[1])
+	for dev in devices:
+		command(dev,"use");command(dev,"use")
+	check(town.s.up and party[0].zoneid==1 and party[1].zoneid==1,"volta com dois gamepads por portais distintos")

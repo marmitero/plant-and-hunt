@@ -15,6 +15,9 @@ var idx
 var ui
 var dst
 var overlay
+const Daylight=preload("res://Atmosphere.gd")
+var sky_light=Daylight.new()
+var street_signs=[]
 var img
 var tex
 var cam
@@ -35,6 +38,7 @@ func setup():
 	var mat=CanvasItemMaterial.new()
 	mat.blend_mode=CanvasItemMaterial.BLEND_MODE_MUL
 	overlay.material=mat;add_child(overlay)
+	sky_light.setup(self)
 	ui=Control.new();add_child(ui);ui.draw.connect(hud)
 	ui.size=size
 func refresh():
@@ -310,7 +314,6 @@ func actor(a,v,tm):
 		rect(end.x-z,end.y-4*z,3*z,z,white)
 		rect(end.x,end.y-5*z,z,z,gold)
 		if a.fish<=0:txt(end.x,end.y-7*z,"FISGUE!",18,gold,1)
-	if g.alive==2:txt(v.x,v.y-35*z,"J"+str(a.id+1),13,gold if a.id==0 else mint,1)
 	glow(a.x,83 if g.vision(a)==3 else 139 if g.vision(a)==6 else 181,"ffdbc4" if g.lit(a) else "d8ced5")
 # The colour pass works in native pixels. The soft light pass is accumulated
 # separately and composited over the same world-space positions.
@@ -426,9 +429,13 @@ func tm_fx():return g.clock*2
 func _draw():
 	dst=self
 	if g.capture:records=[]
+	if g.scene=="title" or not g.town.s.up:sky_light.hide_layers()
 	if g.scene=="title":
 		overlay.visible=false;title_bg();return
+	if idx>=g.party.size():return
 	p=g.party[idx]
+	if g.town.s.up:
+		overlay.visible=false;z=g.scale_px;outside();return
 	z=zoom()
 	cam=(p.x*z-size*.5).round()
 	if p.shake>0 and g.effects:cam+=Vector2(sin(g.clock*85),cos(g.clock*109)).round()*ceil(p.shake*19)
@@ -458,9 +465,8 @@ func _draw():
 			if t=="" and h%6==1:sprite("pebbles",v.x,v.y+8*z,z,Color(1,1,1,.72))
 			if t=="" and h%3==0 and g.cell(a+Vector2i.DOWN)=="sea":sprite("reed",v.x,v.y+8*z,z)
 			if g.cell(a+Vector2i.UP) in ["stone","ore","wall"]:rect(v.x-8*z,v.y-8*z,16*z,4*z,Color(.21,.08,.14,.22))
-			if t in ["floor","bridge","wire","soil","tilled","gate","grave"]:
+			if t in ["floor","bridge","wire","soil","tilled","grave"]:
 				sprite(g.ico(t),v.x,v.y+10*z,z,Color("8497ae") if t=="soil" and g.plants.get(a,-1)>=0 else Color.WHITE)
-				if t=="gate":glow(g.pos(a),88,"239588")
 			elif t!="":
 				objects.append([g.pos(a).y+5,g.pos(a),t,a,k,h])
 	ocean.paint()
@@ -494,15 +500,22 @@ func _draw():
 			var key=t
 			if t in ["tree","bush"]:key+=str(k)
 			if t=="torch":key="flame"+str(int(tm*8+h)%3);glow(o,158+sin(10*tm+h)*5,"ffb35f")
-			if t=="beacon":glow(o,168,"8ccdf0");glow(o-Vector2(0,34),61,"54ffff")
+			if t in ["beacon","gate"]:
+				var scale_portal=.5 if t=="beacon" else .375
+				var delta=p.x-o
+				var obscured=absf(delta.x)<64*scale_portal and delta.y<5 and delta.y> -134*scale_portal
+				portal_arch(v+Vector2(0,7*z),z*scale_portal,.31 if obscured else 1.)
+				glow(o,168 if t=="beacon" else 88,"87c4ef")
+				glow(o-Vector2(0,78*scale_portal),56,"54ffff")
+				continue
 			if t in ["light","rune"]:glow(o,84,"996aa1")
 			if t=="oven":glow(o,64,"ae4620")
 			var tint=Color.WHITE
-			if t in ["tree","beacon"]:
+			if t=="tree":
 				for partner in g.party.slice(0,g.alive):
 					if absf(partner.x.x-o.x)<23 and partner.x.y<o.y+22 and partner.x.y>o.y-58:tint.a=.29
-			if t in ["torch","oven","beacon","light","rune"]:halos.append([x,y-(26 if t=="beacon" else 8)*z,t])
-			shadow(x,y+6*z,14 if t in ["tree","beacon"] else 8,3)
+			if t in ["torch","oven","light","rune"]:halos.append([x,y-8*z,t])
+			shadow(x,y+6*z,14 if t=="tree" else 8,3)
 			if t=="tree":x+=round(sin(tm+h)*.75)*z
 			sprite(key,x,y+8*z,z,tint)
 			if g.power.has(a):rect(x-z,y-6*z,z*2,z*2,mint)
@@ -589,6 +602,11 @@ func title_bg():
 	for i in 14:rect(780+(37*i)%255+round(sin(g.clock*1.2+i)*13),514+i*7,16+i,3,Color(.55,.96,1,.45))
 	if g.screen!="home":rect(0,0,1280,720,Color(.01,.025,.07,.75))
 func logo():
+	for dy in [6,0]:
+		txt(120,176+dy,"PLANT",80,Color("12334a") if dy else gold)
+		txt(120,252+dy,"& HUNT",74,Color("19384d") if dy else mint)
+	txt(124,302,"O PREÇO DA ENCHENTE",22,white)
+func legacy_logo():
 	var glyphs=[[16,16,16,16,16,16,31],[17,17,17,17,17,17,14],[17,27,21,21,17,17,17],[31,16,16,30,16,16,31]]
 	for offset in [8,0]:
 		for i in 4:
@@ -623,7 +641,7 @@ func title_menu():
 				for j in range(-3,4):rect(140-abs(j)*3,y-12+j*4,14-abs(j)*3,4,mint)
 			txt(178,y,["Jogar","Opções","Sair"][i],32,mint if i==g.selected else muted)
 			hit(112,y-42,370,58,i,"use")
-		txt(1232,682,"v1.6",16,muted,2)
+		txt(1232,682,"Plant & Hunt  •  0.5.1d",16,muted,2)
 	else:
 		var page=g.screen
 		var header={"worlds":"Escolher mundo","people":"Personagem de J"+str(g.travelers.size()+1),"editor":"Criar personagem","new_world":"Criar mundo","controls":"Como jogar?","settings":"Opções"}[page]
@@ -677,7 +695,9 @@ func total_level(e):
 	for i in 12:n+=g.level(e,i)
 	return n
 func editor_page():
-	framebox(132,146,675,476);framebox(820,146,328,368)
+	framebox(132,146,675,476);framebox(820,146,328,476)
+	for i in [7,8]:
+		row_box(832,510+(i-7)*46,304,42,i+3,Avatar.LABELS[i],Avatar.OPTIONS[i][g.look[i] if g.look.size()>i else 0],true)
 	for i in 8:
 		var value=Avatar.OPTIONS[i][g.look[i]] if i<7 else g.CLASSES[g.job]
 		row_box(150,164+45*i,393,41,i,Avatar.LABELS[i] if i<7 else "Origem",value,true)
@@ -718,14 +738,14 @@ func amount(key):
 func meters(q):
 	var accent=gold if not idx else mint
 	var r=p.recent;var lv=g.level(p,r)
-	var meters_data=[["heart","Vida",p.hp,g.hpmax(p),"df384b"],["drop","Mana",p.mp,80,"3770e9"],["food","Comida",p.food,100,"e99126"],["star",g.SKILLS[r]+" "+str(lv),p.xp[r]-lv*lv,2*lv+1,"24a784"]]
+	var meters_data=[["heart","Vida",p.hp,g.hpmax(p),"c46660"],["drop","Mana",p.mp,80,"588bae"],["food","Comida",p.food,100,"c78d45"],["star",g.SKILLS[r]+" "+str(lv),p.xp[r]-lv*lv,2*lv+1,"538f77"]]
 	txt(17,24,("J"+str(idx+1)+"   " if g.alive==2 else "")+p.label,16,accent,0,206)
 	for i in 4:
 		var m=meters_data[i];var y=32+21*i
 		var n=clampf(m[2]/m[3],0,1)
 		if i==3 and lv==100:n=1
 		var fill=roundi(168*n)
-		rect(36,y,174,19,Color("251423"));border(36,y,174,19,Color("cf9451"))
+		detail(25,y-2,280,94,101,12);detail(10,y-6,386,94,15,15)
 		rect(39,y+3,fill,13,Color(m[4]).darkened(.22));rect(39,y+4,fill,7,Color(m[4]))
 		rect(39,y+3,fill,2,Color(m[4]).lightened(.39))
 		txt(44,y+14,m[1],13,white,0,102)
@@ -748,17 +768,30 @@ func meters(q):
 	txt(x,100,"Pedido entregue" if done else "Pedido   "+g.title(req[0])+"   "+str(g.quantity(p,req[0]))+" / "+str(req[1]),14,mint,2,250)
 func hotbar(y,pad,opened):
 	var x=w*.5-240
-	framebox(x-8,y-8,496,64,true)
+	if opened:framebox(x-8,y-8,496,64,true)
+	else:detail(w*.5-264,y-15,0,94,264,44)
 	for i in 10:
 		var key=p.bar[i];var a=x+i*48
-		icon_cell(key if key!="" else null,a,y,48,p.slot==i,amount(key))
-		if not pad:txt(a+5,y+14,str((i+1)%10),12,white)
+		if opened:
+			icon_cell(key if key!="" else null,a,y,48,p.slot==i,amount(key))
+			if not pad:txt(a+5,y+14,str((i+1)%10),12,white)
+		else:
+			a=w*.5-260+i*52
+			var dy=y-3-int(i==p.slot)*5
+			detail(a,dy,277+30*int(i==p.slot),56,26,28)
+			if key!="":
+				var icon=g.ico(key);var ratio=38./maxf(reg[icon].size.x,reg[icon].size.y)
+				sprite(icon,a+26,dy+28+reg[icon].size.y*ratio*.5,ratio)
+				txt(a+47,dy+50,amount(key),14,white,2)
+			if not pad:
+				detail(a-1,dy-2,370,55,8,9)
+				ink(a+7,dy+11,str((i+1)%10),12,white,1)
 		if opened:hit(a,y,48,48,-2,i)
 	if opened:return
 	var sel=p.bar[p.slot];var item=g.title(sel)
 	if sel=="can":item+="   "+str(p.water)+"/10"
 	if sel=="pick":item+="   /   "+str(p.dur)
-	txt(w*.5,y-21,item,16,gold,1)
+	if item!="":ribbon(item,y-46)
 func affordable(r):
 	if g.mode==3:return true
 	for key in r[2]:
@@ -989,8 +1022,11 @@ func drawmap(x,y,s,mini):
 func hud():
 	dst=ui;hits.clear()
 	if g.scene=="title":title_menu();return
+	if idx>=g.party.size():return
 	p=g.party[idx]
 	var pad=g.devices[idx]>=0
+	if g.town.s.up:
+		outdoor_labels();village_hud(pad);return
 	if g.effects and p.flash>0:
 		for i in 8:
 			var tint=Color(1,.13,.11,p.flash*(1-i/8.))
@@ -1000,11 +1036,16 @@ func hud():
 		if a[2]=="shot":
 			if g.effects:sprite("glow",a[0],a[1]+18*z,z*.375,Color(a[3],.76))
 			continue
-		var r=.81 if a[2]=="beacon" else .61+sin(g.clock*6+a[0])*.04
-		sprite("glow",a[0],a[1]+48*z*r,z*r,Color(.29,1,1.4,.63) if a[2]=="beacon" else Color(1.3,.68,.32,.56))
+		var r=.61+sin(g.clock*6+a[0])*.04
+		sprite("glow",a[0],a[1]+48*z*r,z*r,Color(1.3,.68,.32,.56))
 	var accent=gold if idx==0 else mint
 	var q=g.tile(p.x)
 	if not p.menu:
+		if g.town.s.own:
+			var tip="LB + RB • Subir" if pad else "V • Subir"
+			if g.portal_near(p)!=null:tip=("A" if pad else "E")+" • Portal da fazenda"
+			if g.town.passage:tip="Confirmar volta • "+("LB + RB" if pad else "V")
+			txt(w*.5,24,tip,14,mint,1)
 		var v=point(g.pos(p.target))
 		if pad:
 			for corner in [Vector2(-1,-1),Vector2(-1,1),Vector2(1,-1),Vector2(1,1)]:
@@ -1035,6 +1076,7 @@ func hud():
 		var what=g.cell(p.target)
 		if what in ["anvil","merchant","closed","scroll","chest","beacon","bed","oven","pot","gate","soil","crop","rune","bench","cow","grave"]:
 			var action="Pedido e ecos" if what=="scroll" else "Regar" if what=="soil" else g.title(what)
+			if what in ["gate","beacon"]:action="Abrir portal"
 			var prompt=("A   " if pad else "E   ")+action
 			rect(w*.5-105,554,210,28,dark);txt(w*.5,574,prompt,15,mint,1)
 	if p.menu==1:
@@ -1089,14 +1131,19 @@ func menu(pad):
 		if p.row==j:rect(x+21,y,530,39,Color("343b58"));rect(x+21,y,3,39,gold)
 		var item=ar[j]
 		var icon="gate";var text="";var info="";var c=muted
-		if p.menu==4:text=item
+		if p.menu==4:
+			text=item
+			if g.town.s.own and j==0:
+				info="Mundo externo" if not g.town.passage else "Aguardando a dupla" if g.town.passage.has(p.id) else "Confirmar volta"
+				c=mint
 		else:
 			icon=g.ico(item);text=g.title(item)
 			info="× "+str(g.boxes.get(p.stash,{}).get(item,0) if p.menu==5 and p.tab==1 else g.quantity(p,item))
 			if item in p.gear:info="Nível "+str(p.gear[item])
 			elif item=="":info="Liberar atalho"
 			elif item in g.AUTO and item not in g.HANDHELD:info="Passivo  "+info
-		sprite(icon,x+46,y+35,1.55)
+		if p.menu==4:stamp_facade(Vector2(x+29,y+2),9,.235)
+		else:sprite(icon,x+46,y+35,1.55)
 		txt(x+73,y+25,text,16,white,0,201);txt(x+541,y+25,info,14,c,2,262)
 	var hint="Selecione para viajar"
 	if p.menu==5:hint="Transfira uma unidade por vez"
@@ -1343,3 +1390,612 @@ func field_guide(x,pad):
 	txt(mid,y,words,15,white,1)
 	if sid>=60:txt(mid,569,"Eco vencido" if g.solved.has(-sid) else "Use o pergaminho local",14,gold,1)
 	txt(w*.5,621,"‹    "+("LB / RB" if pad else "Q / R")+"   Região    •    ↑ ↓   Criatura    •    "+str(k+1)+" / 9    ›",16,mint,1)
+
+const Port=preload("res://Porto.gd")
+const ART=preload("res://arte/porto.png")
+func art(x,y,sx,sy,b,h):
+	x=round(x);y=round(y)
+	if x>w or x+b*z<0 or y>720 or y+h*z<0:return
+	dst.draw_texture_rect_region(ART,Rect2(x,y,b*z,h*z),Rect2(sx,sy,b,h))
+	if g.capture:records.append(["P",x,y,sx,sy,b,h,z])
+const OUTDOORS=[preload("res://arte/vila.png"),preload("res://arte/fazenda.png")]
+const AUTUMN=[preload("res://arte/vila2.png"),preload("res://arte/fazenda2.png")]
+const WINTER=[preload("res://arte/vila3.png"),preload("res://arte/fazenda3.png")]
+const SUMMER=[preload("res://arte/vila1.png"),preload("res://arte/fazenda1.png")]
+const TERRAINS=[OUTDOORS,SUMMER,AUTUMN,WINTER]
+const GRASS_VARIANTS=[6,11,12,13,14]
+const SOIL=preload("res://arte/canteiros.png")
+const GROVE=preload("res://arte/bosque.png")
+const LOOKS=[
+	[0,1,1,3,3,5,0,0,1],[1,2,2,0,0,1,1,0,2],[0,3,3,6,2,2,2,0,0],
+	[1,1,7,0,4,5,1,2,1],[1,3,8,6,0,1,4,3,2],[0,0,6,3,2,7,0,1,1],
+	[0,2,1,1,1,6,0,0,0],[1,4,6,6,1,0,5,4,3],[0,0,3,2,4,6,3,0,1],
+	[1,2,9,0,2,4,1,1,0],[0,4,2,3,4,3,4,0,2],[1,1,4,4,0,2,5,0,3]]
+func stile(i):return LOOKS[i%12]
+func tiny(style,v,face,moving):
+	var a=0 if face.y>0 else 3 if face.y<0 else 1 if face.x<0 else 2
+	for n in 3:rect(v.x-z*(9-n),v.y+(n-1)*z,z*(18-2*n),z,Color("2d213b59"))
+	var f=int(g.clock*12)%8 if moving else 0
+	var parts=avatar.layers(style,a,f+8*int(Avatar.blink(g.clock)),false)
+	for group in ["feet","rear","cloth","cuffs","head"]:
+		for run in parts[group]:
+			rect(v.x+(run[0]-Avatar.CX)*z,v.y+(run[1]-Avatar.SOLE)*z,run[2]*z,z,run[3])
+func plate(v,msg,col):
+	var width=font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+18
+	rect(v.x-width/2,v.y-18,width,25,Color("142235df"))
+	rect(v.x-width/2,v.y+6,width,2,col)
+	txt(v.x,v.y,msg,15,col,1)
+func currents(m):
+	for a in Port.Land.GLINT[m]:
+		if not m and (abs(a[1]-392)<39 or abs(a[1]-776)<39):continue
+		var v=point(Vector2(a[0],a[1]))
+		if v.x<0 or v.x>w or v.y<0 or v.y>720:continue
+		var tick=g.clock*1.9+a[0]*.06+a[1]*.35
+		var wave=sin(tick)
+		if wave<.12:continue
+		var x=v.x+round(2*sin(tick*.5))*z
+		rect(x,v.y,(2+round(wave*4))*z,z,Color(.7,1.,1.,wave*.46))
+		if wave>.92:rect(x+3*z,v.y-z,z,3*z,Color(.84,1.,1.,.44))
+	for a in Port.Land.FISH[m]:
+		if not m and (abs(a[1]-392)<45 or abs(a[1]-776)<45):continue
+		var phase=g.clock*(.44+a[1]%5*.035)+a[0]
+		var pos=Vector2(a[0]+sin(phase)*18,a[1]+cos(phase)*7).round()
+		var v=point(pos)
+		if v.x< -18*z or v.x>w+18*z or v.y<0 or v.y>720:continue
+		var dir=1 if cos(phase)>0 else -1
+		var col=Color("143960d8") if int(a[1]/16)%4 else Color("ffb36cc4")
+		rect(v.x-6*z,v.y+3*z,13*z,3*z,Color("11285560"))
+		for j in range(-7,6):
+			var r=2 if abs(j)<4 else 1 if j>=-4 else 0
+			var y=v.y+roundi(maxi(0,-j-3)*.42*sin(g.clock*7.+phase))*z
+			rect(v.x+j*dir*z,y-r*z,z,(2*r+1)*z,col)
+			if j== -7:rect(v.x+j*dir*z,y-2*z,z,5*z,col)
+		rect(v.x-2*z,v.y-z,5*z,z,Color("83e0da6b"))
+		rect(v.x+dir*3*z,v.y-z,z,z,Color("e4fcbea6"))
+const BUILDINGS=preload("res://arte/fachadas.png")
+const HEIGHTS=[143,127,131,126,117,135,126,109,120,136,76,48]
+const WIDTHS=[64,58,64,62,64,64,65,52,53,67,35,35]
+static func facade_id(i,stall):return 11 if i==7 and not stall else i
+func stamp_facade(v,k,sz,night=false,alpha=1.,rotor=-1):
+	var sx=144*(k%4);var sy=160*(k/4)+480*int(night)
+	var b=Vector2(144,160)
+	if rotor>=0:sx=48*rotor;sy=960;b=Vector2(48,48)
+	var target=Rect2(v.round(),(b*sz).round())
+	dst.draw_texture_rect_region(BUILDINGS,target,Rect2(Vector2(sx,sy),b),Color(1.,1.,1.,alpha))
+	if g.capture:records.append(["B",target.position.x,target.position.y,sx,sy,target.size.x,target.size.y,alpha])
+# As camadas externas são registradas no pé da fachada, em píxeis do mundo.
+const SURROUND=[preload("res://arte/patios.png"),preload("res://arte/beirais.png"),preload("res://arte/sombras.png"),preload("res://arte/reflexos.png"),preload("res://arte/contato.png")]
+const DRIP_LINE=[-54,-57,-58,-58,-51,-64,-48,-47,-54,-61,-42,-19]
+var sun_vector=Vector2.ZERO
+var sun_amount=0.
+var lantern_amount=0.
+var lit_posts=[]
+# Uma coluna da máscara representa a altura. O relógio só muda o eixo Y
+# da transformação, preservando os pés e a largura original da silhueta.
+static func solar_vector(minutes):
+	var angle=clampf((minutes-720.)/360.,-1.,1.)
+	return Vector2(.74*angle,.21+.24*angle*angle)
+
+static func sunlight(minutes,raining):
+	var daylight=smoothstep(360.,455.,minutes)*(1.-smoothstep(990.,1110.,minutes))
+	return daylight*(.085 if raining else .415)
+
+static func dusk(minutes):
+	return Daylight.darkness(minutes)
+
+func surround(layer,at,sx,sy,b,h,opacity=1.,ratio=0.):
+	var scale_px=z if ratio==0. else ratio
+	if opacity<=.002 or at.x>w or at.y>720 or at.x+b*scale_px<0 or at.y+h*scale_px<0:return
+	dst.draw_texture_rect_region(SURROUND[layer],Rect2(at.x,at.y,b*scale_px,h*scale_px),Rect2(sx,sy,b,h),Color(1,1,1,opacity))
+	if g.capture:records.append(["E",at.x,at.y,sx,sy,b,h,scale_px,layer,opacity])
+
+func project_shadow(pt,k,axis,strength):
+	if strength<.003 or absf(axis.y)<.01:return
+	var half=76 if k<12 else 27 if k<27 else 16
+	var h=156 if k<12 else 68 if k<27 else 38
+	var reach=(half+absf(axis.x)*h)*z
+	if pt.x< -reach or pt.x>w+reach or pt.y< -h*z or pt.y>720+maxf(5.,-axis.y*h)*z:return
+	var source=Rect2(k%8*160+80-half,k/8*160,2*half,h)
+	dst.draw_set_transform_matrix(Transform2D(Vector2(z,0),axis*z,pt))
+	dst.draw_texture_rect_region(SURROUND[2],Rect2(-half,-4,2*half,h),source,Color(1.,1.,1.,strength))
+	dst.draw_set_transform_matrix(Transform2D.IDENTITY)
+	if g.capture:records.append(["D",pt.x,pt.y,k,half,h,z,axis.x,axis.y,strength])
+
+static func lamp_shadow(ground_delta):
+	# A luz vem da luminária, não da base do poste.
+	var d=ground_delta.length()
+	if d>=57. or d<1.:return Vector3.ZERO
+	var a=ground_delta*.021
+	return Vector3(a.x,a.y,.34*(1.-smoothstep(12.,57.,d)))
+
+func actor_shadow(pt,k):
+	if pt.x< -46*z or pt.x>w+46*z or pt.y< -32*z or pt.y>720+32*z:return
+	project_shadow(pt,k,sun_vector,sun_amount)
+	for lamp in lit_posts:
+		var ray=lamp_shadow((pt-lamp)/z)
+		if ray.z>.003:project_shadow(pt,k,Vector2(ray.x,ray.y),ray.z*lantern_amount)
+	if k==28:shadow(pt.x,pt.y,6,1)
+
+static func crop_stage(a):
+	return 3 if a[1]>=Port.DAYS[a[0]] else 1+int(a[1]>0)
+
+static func grove_index(kind,x,y):
+	if kind!=6:return kind
+	return GRASS_VARIANTS[absi(hash(Vector2i(x,y)))%GRASS_VARIANTS.size()]
+
+func eave_rain(pt,k):
+	if not g.effects or not g.town.s.rain or k in [9,11]:return
+	for j in 4:
+		var side=-1 if j%2==0 else 1
+		var fx=side*(WIDTHS[k]-7-(j/2)*11)
+		var progress=fposmod(g.clock*1.6+k*.46+j*.78,2.)
+		if progress>1.18:continue
+		var fy=lerpf(float(DRIP_LINE[k]),4.,minf(1.,progress*progress))
+		var tip=pt+Vector2(fx,round(fy))*z
+		if progress<1.:rect(tip.x,tip.y,z,z*2,Color("b3e5fbab"))
+		else:rect(tip.x-2*z,tip.y,4*z,z,Color("dffaff9e"))
+
+func building(pt,i):
+	var t=g.town
+	var k=facade_id(i,t.s.shops[0])
+	var v=pt-Vector2(72,146)*z
+	var delta=p.street-g.pos(Port.ST[i])
+	var hidden=delta.y<0 and delta.y> -HEIGHTS[k] and abs(delta.x)<WIDTHS[k]
+	if hidden and delta.y< -HEIGHTS[k]*.75:
+		hidden=abs(delta.x)<WIDTHS[k]*.68
+	var alpha=.28 if hidden else 1.
+	var night=lantern_amount>.42
+	if k==9:portal_arch(pt,z,alpha,night)
+	elif not hidden and lantern_amount>.16 and lantern_amount<.78:
+		stamp_facade(v,k,z)
+		stamp_facade(v,k,z,true,smoothstep(.16,.78,lantern_amount))
+	else:stamp_facade(v,k,z,night,alpha)
+	var row=k/4+3*t.season()
+	surround(1,pt-Vector2(112,164)*z,(k%4+4*(row%2))*224,(row/2)*192,224,192,alpha)
+	if k==2:
+		stamp_facade(v+Vector2(8,15)*z,k,z,false,alpha,int(g.clock*9)%12)
+	if hidden:return
+	sky_light.facade(pt,k)
+	# A luz da fachada é composta antes de quem passa à frente dela.
+	var lit=maxf(lantern_amount,.46 if k in [9,5] else 0.)
+	if lit>.01 and k!=11:
+		surround(3,pt-Vector2(112,44)*z,(k%4)*224,(k/4)*96,224,96,lit)
+		if lantern_amount>0. and g.effects:
+			var tint=Color(.16,.8,1.,.26*lantern_amount) if i in [2,9] else Color(1.,.65,.22,.29*lantern_amount)
+			sprite("glow",pt.x,pt.y+6*z,z*.97,tint)
+	eave_rain(pt,k)
+	if k==0:
+		var center=v+Vector2(72,68)*z
+		for n in 2:
+			var dir=Vector2.UP.rotated(TAU*t.s.time/(720. if n==0 else 60.))
+			for j in (7 if n==0 else 10):
+				var a=center+(dir*j).round()*z
+				rect(a.x,a.y,z*(2-n),z*(2-n),Color("242541"))
+		rect(center.x-z,center.y-z,z*2,z*2,Color("b55629"))
+	if not g.effects:return
+	if k in [3,5,6]:
+		var chimney={3:Vector2(106,20),5:Vector2(111,15),6:Vector2(100,23)}[k]
+		for j in 6:
+			var phase=fposmod(g.clock*.36+j/6.,1.)
+			var pos=v+(chimney+Vector2(phase*14+sin(phase*9+g.clock)*3,-phase*32)).round()*z
+			var r=round(2+phase*4)*z
+			var vapor=Color(.91,.84,.76,.37*(1.-phase))
+			rect(pos.x-r,pos.y-r+z,r*2,r*2-2*z,vapor)
+			rect(pos.x-r+z,pos.y-r,r*2-2*z,z,vapor)
+			rect(pos.x-r+z,pos.y+r-z,r*2-2*z,z,vapor)
+	if k==5:
+		for j in 10:
+			var h=round(6+3*sin(g.clock*8+j*1.5)+4*sin(g.clock*11+j))
+			rect(v.x+(102+2*j)*z,v.y+(137-h)*z,z*2,z*h,Color("ffae2abb"))
+			rect(v.x+(102+2*j)*z,v.y+(138-round(h*.5))*z,z*2,z*round(h*.5),Color("fff19edd"))
+			var y=fposmod(g.clock*18+j*3.3,25.)
+			rect(v.x+(102+2*j)*z,v.y+(134-round(y))*z,z,z,Color("ffea88"))
+func portal_arch(foot,scale_px,alpha,night=false):
+	var v=(foot-Vector2(72,146)*scale_px).round()
+	stamp_facade(v,9,scale_px,night,alpha)
+	if not g.effects or alpha<1.:return
+	var unit=maxi(1,roundi(scale_px))
+	for j in 18:
+		var h=fposmod(g.clock*10+j*9,42.)
+		var a=v+(Vector2(72+round(20*sin(j*8+g.clock)),127-round(h))*scale_px).round()
+		rect(a.x,a.y,unit,unit,Color(.65,1.,1.,sin(h*PI/42.)))
+	sprite("glow",v.x+72*scale_px,v.y+79*scale_px,scale_px*.53,Color(.14,.89,1.,.38+.14*sin(g.clock*3)))
+func soil_art(pt,sx,sy,b,h):
+	dst.draw_texture_rect_region(SOIL,Rect2(pt.x,pt.y,b*z,h*z),Rect2(sx,sy,b,h))
+	if g.capture:records.append(["S",pt.x,pt.y,sx,sy,b,h,z])
+
+static func plot_mask(plots,cell):
+	var mask=0
+	if plots.has(cell+Vector2i.UP):mask|=1
+	if plots.has(cell+Vector2i.RIGHT):mask|=2
+	if plots.has(cell+Vector2i.DOWN):mask|=4
+	if plots.has(cell+Vector2i.LEFT):mask|=8
+	return mask
+
+func puddles(t,m):
+	# Busca esparsa, em blocos fixos do mapa, para as duas câmeras.
+	var start=Vector2i((cam/(z*64.)).floor())
+	var end=Vector2i(((cam+size)/(z*64.)).ceil())
+	for y in range(start.y,end.y):
+		for x in range(start.x,end.x):
+			var h=absi(hash(Vector2i(x,y)))
+			if h%3!=0:continue
+			var cell=Vector2i(x*4+h%4,y*4+(h>>3)%4)
+			if t.ground(cell,m)!="." or (m and t.s.tilled.has(cell)):continue
+			var step=mini(3,(h+int(g.clock*8))%11) if g.effects else 3
+			soil_art(point(Vector2(cell)*16),192+step*16,136,16,16)
+
+func outside():
+	var t=g.town;var s=t.s;var m=p.zoneid
+	var epoch=t.season()
+	var texture=TERRAINS[epoch][m]
+	cam=(p.street*z-size*.5-Vector2(0,38)).round().clamp(Vector2.ZERO,texture.get_size()*z-size)
+	dst.draw_texture_rect(texture,Rect2(-cam,texture.get_size()*z),false)
+	if g.capture:records.append(["W",m+2*epoch,-cam.x,-cam.y,z])
+	currents(m)
+	if s.rain:puddles(t,m)
+	var season=epoch
+	sun_vector=solar_vector(s.time)
+	sun_amount=sunlight(s.time,s.rain)
+	lantern_amount=dusk(s.time)
+	sky_light.begin(self,s)
+	street_signs.clear()
+	lit_posts.clear()
+	for i in 11:
+		if t.area(i)!=m:continue
+		var site=point(g.pos(Port.ST[i]))
+		var k=facade_id(i,s.shops[0])
+		surround(0,site-Vector2(112,44)*z,(k%4)*224,(k/4+3*season)*112,224,112)
+	var objects=[]
+	if m:
+		for cell in s.tilled:
+			var pt=point(Vector2(cell)*16)
+			if pt.x< -24*z or pt.x>w or pt.y< -16*z or pt.y>720+30*z:continue
+			var h=absi(hash(cell))
+			var a=s.soil.get(cell,[])
+			var wet=s.rain or (a and a[2])
+			soil_art(pt,16*plot_mask(s.tilled,cell),16*((h%4)+4*int(wet)),16,16)
+			if a:objects.append([cell.y*16+15,cell.x*16+8,"crop",a])
+	for i in 11:
+		if t.area(i)!=m:continue
+		var v=point(g.pos(Port.ST[i]))
+		var k=facade_id(i,s.shops[0])
+		surround(4,v-Vector2(112,30)*z,(k%4)*224,(k/4)*64,224,64)
+		project_shadow(v,k,sun_vector,sun_amount)
+	for obj in Port.Land.DECOR[m]:
+		# As cercas genéricas deram lugar aos detalhes dos mesmos lotes.
+		if obj[2]==8:continue
+		if m and s.cleared.has(Vector2i(obj[0],obj[1])):continue
+		var x=obj[0]*16+8;var y=obj[1]*16+11
+		if x*z<cam.x-100*z or x*z>cam.x+w+100*z or y*z<cam.y-100*z or y*z>cam.y+720+100*z:continue
+		var foot=point(Vector2(x,y))
+		if obj[2]==7:
+			sky_light.lantern(foot)
+			if lantern_amount>.01 and g.effects:lit_posts.append(foot)
+		project_shadow(foot,12+grove_index(obj[2],x,y),sun_vector,sun_amount)
+		if obj[2]<3:
+			soil_art(point(Vector2(x-30,y-16)),obj[2]*64,128,64,32)
+			shadow(foot.x,foot.y,8,2)
+		elif obj[2] in [3,4,5]:shadow(foot.x,foot.y,7,1)
+		objects.append([y,x,"grove",obj[2]])
+	for i in 11:
+		if t.area(i)!=m:continue
+		var at=g.pos(Port.ST[i])
+		objects.append([at.y,at.x,"house",i])
+	for i in 12:
+		if t.npm[i]!=m:continue
+		var v=t.np[i]
+		objects.append([v.y,v.x,"npc",i])
+	for a in g.party:
+		if a.zoneid==m:objects.append([a.street.y,a.street.x,"person",a.id])
+	for i in 4:
+		if t.area(Port.SHOP[i])!=m:continue
+		for j in s.queues[i].size():
+			var at=g.pos(Port.ST[Port.SHOP[i]])+Vector2(17*j-25,35+5*(j%2))
+			objects.append([at.y,at.x,"guest",j+i*2])
+	if m:
+		for i in mini(8,s.hens):
+			var at=g.pos(Port.ST[8])+Vector2(sin(i*6.6+g.clock*.6)*51,44+cos(i*7.9+g.clock*.9)*22)
+			objects.append([at.y,at.x,"hen",i])
+	# Conclua todas as sombras no chão antes de desenhar qualquer sprite.
+	for ob in objects:
+		match ob[2]:
+			"person","guest","npc","hen":
+				actor_shadow(point(Vector2(ob[1],ob[0])),28 if ob[2]=="hen" else 27)
+			"crop":
+				var a=ob[3]
+				var pt=point(Vector2(ob[1],ob[0]))
+				var stage=crop_stage(a)
+				project_shadow(pt,28+3*a[0]+stage,sun_vector,sun_amount)
+				shadow(pt.x,pt.y-z,3+stage,1)
+	objects.sort_custom(func(a,b):return a[0]<b[0])
+	for ob in objects:
+		var pt=point(Vector2(ob[1],ob[0]));var x=pt.x;var y=pt.y;var i=ob[3]
+		if x< -112*z or x>w+112*z or y< -28*z or y>720+180*z:continue
+		match ob[2]:
+			"crop":
+				var f=crop_stage(i)
+				art(x-12*z,y-25*z,800+26*i[0],230+30*f,25,29)
+			"grove":
+				var fade=i<3 and abs(ob[1]-p.street.x)<25 and ob[0]>=p.street.y and ob[0]-p.street.y<66
+				var variant=grove_index(i,ob[1],ob[0])
+				dst.draw_texture_rect_region(GROVE,Rect2(x-24*z,y-60*z,48*z,64*z),Rect2(variant*48,season*64,48,64),Color(1,1,1,.33 if fade else 1.))
+				if g.capture:records.append(["G",x-24*z,y-60*z,variant*48,season*64,int(fade),0,z])
+				if i>=9:street_signs.append(pt-Vector2(0,26*z))
+				if i==7 and lantern_amount>.01:sprite("glow",x,y-24*z,z*.85,Color(1.,.69,.29,.64*lantern_amount))
+			"house":building(pt,i)
+			"npc","guest":
+				var walk=ob[2]=="npc" and t.np[i].distance_to(g.pos(t.destination(i)))>2
+				tiny(stile(i),pt,Vector2.DOWN if not walk else g.pos(t.destination(i))-t.np[i],walk)
+				
+			"person":
+				var a=g.party[i]
+				var behind=a.dig>0 and a.reach.y<0
+				if behind:swing(a,pt)
+				tiny(a.look,pt,a.dir,a.moving)
+				if a.dig>0 and not behind:swing(a,pt)
+			"hen":
+				rect(x-5*z,y-8*z,11*z,7*z,dark);rect(x-4*z,y-8*z,9*z,6*z,white)
+				rect(x+z,y-11*z,4*z,5*z,light_color());rect(x+z,y-12*z,3*z,2*z,pink);rect(x+5*z,y-9*z,2*z,z,gold);rect(x+3*z,y-10*z,z,z,dark)
+	for a in g.party:
+		if a.zoneid==m:sky_light.wanderer(point(a.street))
+	sky_light.finish(records,g.capture)
+
+func outdoor_labels():
+	var m=p.zoneid
+	if g.town.s.rain:
+		for i in 90:
+			var v=Vector2(fposmod(i*227-g.clock*88,w),fposmod(i*97+g.clock*410,720))
+			seg(v,v+Vector2(-4,14),Color(.79,.92,1.,.46-lantern_amount*.21),1)
+	for pt in street_signs:plate(pt,"← Fazenda" if m==0 else "Vila →",gold)
+	if p.menu or not m:return
+	var at=point(g.pos(g.tile(p.street)+p.dir))
+	var needed=g.town.need(p)
+	if needed==-1:return
+	var tint=Color("fff3c3") if needed!=p.tool else Color("baffba")
+	for d in [Vector2(1,1),Vector2(-1,1),Vector2(1,-1),Vector2(-1,-1)]:
+		var north=p.dir==Vector2i.UP
+		var pos_px=at+d*Vector2(10 if north else 7,7)*z
+		for end in [pos_px-Vector2(d.x,0)*(2 if north else 4)*z,pos_px-Vector2(0,d.y)*4*z]:
+			seg(pos_px,end,Color("502b34ae"),z+2);seg(pos_px,end,tint,z)
+func light_color():return Color("ffe8a5")
+func paragraph(st,x,y,limit,n=16):
+	for section in st.split("\n"):
+		var line=""
+		for word in section.split(" "):
+			if font.get_string_size(line+word,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>limit:
+				ink(x,y,line,n,INK);line=""
+				y+=n+6
+			line+=word+" "
+		ink(x,y,line,n,INK);y+=n+8
+	return y
+func atlas_page(pad):
+	var t=g.town
+	var x=round(w*.5)-303
+	var m=t.area(p.cursor)
+	var tex=TERRAINS[t.season()][m]
+	var at=Vector2(x+22,185)
+	var dims=tex.get_size()*.25
+	rect(0,0,w,720,Color("08152a7e"));journal(x,97,606,508)
+	ink(x+22,136,"Destinos   /   "+("Volta do Rio" if m else "Porto de Cima"),22,PINE)
+	ink(x+583,135,Port.AREA[p.zoneid]+" "+str(g.tile(p.street)),15,PINE,2)
+	border(at.x-1,at.y-1,dims.x+2,dims.y+2,edge)
+	dst.draw_texture_rect(tex,Rect2(at,dims),false)
+	if g.capture:records.append(["W",m+2*t.season(),at.x,at.y,.25])
+	for obj in Port.Land.DECOR[m]:
+		if obj[2]>2 or (m and t.s.cleared.has(Vector2i(obj[0],obj[1]))):continue
+		rect(at.x+obj[0]*4,at.y+obj[1]*4,4,4,Color("17493d99"))
+	for i in Port.ST.size():
+		if t.area(i)!=m:continue
+		var v=at+Vector2(Port.ST[i])*4+Vector2(2,2)
+		var on=p.cursor==i
+		var k=facade_id(i,t.s.shops[0])
+		var ratio=.16 if k<10 else .21
+		var corner=(v-Vector2(72,146)*ratio).round()
+		var row=k/4+3*t.season()
+		surround(0,(v-Vector2(112,44)*ratio).round(),(k%4)*224,row*112,224,112,1.,ratio)
+		stamp_facade(corner,k,ratio)
+		surround(1,(v-Vector2(112,164)*ratio).round(),(k%4+4*(row%2))*224,(row/2)*192,224,192,1.,ratio)
+		if k==2:stamp_facade(corner+Vector2(8,15)*ratio,k,ratio,false,1.,2)
+		if on:
+			border(v.x-14,v.y-25,28,29,PINE);border(v.x-15,v.y-26,30,31,dark)
+	for a in g.party:
+		if a.zoneid!=m:continue
+		var v=(at+a.street/4.).round()
+		rect(v.x-5,v.y-5,11,11,dark);rect(v.x-3,v.y-3,7,7,mint if a.id==p.id else pink)
+	var gate=at+Vector2(Port.GATE[m])*4
+	plate(gate,"Vila →" if m else "← Campo",white)
+	var ords=Port.ST[p.cursor]
+	ink(x+22,490,Port.SITE[p.cursor]+"   "+str(ords),17,PINE)
+	ink(x+22,520,"Vá pela estrada até "+str(Port.GATE[p.zoneid])+" para trocar de mapa." if m!=p.zoneid else "Você está em verde. Marque o local para exibir a direção.",15,INK)
+	ink(x+22,550,"LB/RB ou Q/R  •  X ou F para usar" if m else "Pontes nas linhas 24 e 48   •   Saída da vila a oeste",15,INK)
+	for j in Port.SITE.size():
+		var y=166+j*30;var on=j==p.cursor
+		rect(x+385,y,201,28,Color("a2c4a1") if on else Color("e9ca98"))
+		ink(x+394,y+20,Port.SITE[j],15,PINE if on else INK,0,180)
+		hit(x+385,y,201,28,j,"use")
+	ink(x+22,583,"↑ ↓   Destino       A   Marcar       B   Voltar" if pad else "↑ ↓   Destino       Enter   Marcar       Esc   Voltar",16,PINE)
+func building_label(i):
+	var t=g.town
+	if i==10:return "Gazeta"
+	if i==7 and not t.s.shops[0]:return "Construir banca"
+	var shop=Port.SHOP.find(i)
+	var label=Port.SITE[i]
+	if shop>=0:
+		if not t.s.shops[shop]:label+=" • disponível"
+		elif t.s.opened[shop]:label+=" • fila "+str(t.s.queues[shop].size())
+	if i in [1,2] and not t.open_store(i):label+=" • fechado"
+	return label
+# Cinto, diário e instrumentos de Porto de Cima.
+const KIT=preload("res://arte/cinto.png")
+const INK=Color("4d302c")
+const PINE=Color("285350")
+func detail(x,y,u,v,a,b,scale_px=2,flip=false):
+	x=roundi(x);y=roundi(y)
+	dst.draw_texture_rect_region(KIT,Rect2(x,y,(-a if flip else a)*scale_px,b*scale_px),Rect2(u,v,a,b))
+	if g.capture:records.append(["K",x,y,u,v,a,b,scale_px,flip])
+
+func ink(x,y,text,n=15,color=INK,align=0,limit=0):
+	text=str(text)
+	if limit:
+		while n>10 and font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>limit:n-=1
+	x=roundi(x-align*.5*font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x)
+	dst.draw_string(font,Vector2(x,y),text,HORIZONTAL_ALIGNMENT_LEFT,-1,n,color)
+	if g.capture:records.append(["I",x,y,text,n,color.to_html()])
+
+func tool_icon(slot):
+	if slot<5:return slot
+	if slot==Port.Kit.BASKET:return 5
+	return 6+g.town.season()*2+slot-Port.Kit.FIRST
+
+func swing(a,pt):
+	var t=clampf(1.-a.dig/Port.SWING,0.,1.)
+	var forward=Vector2(a.reach)
+	var side=-1 if forward.x<0 else 1
+	var tool=a.stroke
+	var phase=smoothstep(.15,.60,t)*(1.-smoothstep(.75,1.,t)*.6)
+	var f=clampi(roundi(phase*6+(1 if forward.y>0 else -2 if forward.y<0 else 0)),0,7)
+	var id=tool_icon(tool)
+	var hand=pt+Vector2(side*(5+phase*3),-11+phase*4+forward.y*6)*z
+	if tool>=4:hand+=Vector2(forward.x*2,forward.y*3)*z
+	var shoulder=Vector2(side*4,-11)
+	arm(pt,shoulder,(hand-pt)/z,Avatar.color(a.look,5),Avatar.color(a.look,1),side*1.5,false)
+	var flip=side<0
+	if tool==Port.Kit.CAN:flip=not flip
+	detail(hand.x-15*z,hand.y-15*z,f*30+240*int(id>=7),168+id%7*30,30,30,z,flip)
+	grip_px(pt,(hand-pt)/z,Avatar.color(a.look,1),false)
+	if not g.effects or t<.36:return
+	var landing=point(a.impact)
+	if tool==Port.Kit.CAN:landing.y-=3*z
+	for i in 8:
+		var u=clampf((t-.36)*2.-i*.047,0.,1.)
+		if u<=0. or u>=1.:continue
+		var off=Vector2((i*7%17-8)*u,2.-sin(PI*u)*(5+i%4))
+		var loc=landing+off.round()*z
+		var c=["e5a362","b3bac0","7ea741","b86837","75d7eb","f6d077","f6d077","ffd785"][tool]
+		if tool==Port.Kit.CAN:
+			loc=(hand+Vector2(side*6,0)*z).lerp(landing+Vector2(i%5-2,0)*z,u).round()
+			loc.x+=roundi(sin(u*PI)*2)*side*z
+			rect(loc.x-z,loc.y-z,3*z,4*z,Color("2e6498ae"))
+		rect(loc.x,loc.y,z,2*z,Color(c))
+		if i%2==0:rect(loc.x,loc.y,z,z,Color("ffefbc"))
+
+func field_clock():
+	var t=g.town;var s=t.s
+	var k=3 if s.rain else 2 if s.time>=1110 or s.time<393 else 1 if s.time>=990 or s.time<455 else 0
+	detail(80,10,200,0,89,34)
+	detail(78,67,420,0,82,18)
+	detail(8,8,k*48,0,48,48)
+	ink(106,35,"%02d  %s"%[(s.day-1)%28+1,Port.SEASON[t.season()]],16,INK,0,128)
+	ink(106,60,"%02d:%02d"%[t.hour(),int(s.time)%60],18,PINE)
+	ink(238,59,"Ano "+str((s.day-1)/112+1),14,INK,2,60)
+	detail(96,72,200,36,11,11)
+	ink(121,89,s.cash,15,INK,0,62)
+	detail(181,71,214,36,12,12)
+	ink(229,89,s.pop,14,INK,2,28)
+
+func field_guidepost(pad):
+	var t=g.town
+	var loc=g.tile(p.street)
+	var remote=t.area(p.route)!=p.zoneid
+	var dest=Port.GATE[p.zoneid] if remote else Port.ST[p.route]
+	var dir=dest-loc
+	var arrow="•" if dir==Vector2i.ZERO else ["→","↘","↓","↙","←","↖","↑","↗"][posmod(roundi(Vector2(dir).angle()/(PI/4)),8)]
+	var label=Port.AREA[1-p.zoneid] if remote else Port.SITE[p.route]
+	var x=w-242
+	detail(x,10,300,0,116,23)
+	detail(x-8,13,232,33,16,16)
+	ink(x+31,35,t.status(),15,INK,0,189)
+	detail(x+67,49,420,0,82,18)
+	ink(x+149,71,arrow+"  "+label,15,PINE,1,142)
+	hit(x-8,10,240,40,-1,"menu")
+	hit(x+67,50,164,34,-1,"map")
+
+func ribbon(msg,y):
+	var a=mini(w-26,roundi(font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x)+36)
+	var x=roundi((w-a)/2.)
+	detail(x,y,420,0,8,18)
+	var at=x+16
+	while at<x+a-16:
+		var chunk=mini(65,ceili((x+a-16-at)*.5))
+		detail(at,y,428,0,chunk,18);at+=chunk*2
+	detail(x+a-16,y,494,0,8,18)
+	ink(w*.5,y+22,msg,15,INK,1,a-22)
+
+func tool_belt(pad):
+	var t=g.town;var s=t.s
+	var x=w/2-212
+	var y=149 if point(p.street).y>552 else 628
+	detail(x,y,0,50,212,44)
+	for i in Port.TOOLS.size():
+		var dx=x+4+52*i
+		var selected=p.tool==i
+		var dy=y+12-(6 if selected else 0)
+		detail(dx,dy,277+int(selected)*30,56,26,28)
+		detail(dx+2,dy+2,tool_icon(i)*26,142,24,24)
+		if not pad:
+			detail(dx-1,dy-2,370,55,8,9)
+			ink(dx+7,dy+11,i+1,12,Color("fff0b4"),1)
+		if i in [Port.Kit.FIRST,Port.Kit.SECOND]:
+			detail(dx+25,dy+40,383,55,13,9)
+			ink(dx+38,dy+54,s.seed[i-Port.Kit.FIRST],13,white,1,23)
+		if selected:detail(dx+13,dy-12,338,54,13,9)
+		hit(dx,dy,52,60,i,"tool")
+	var near=g.town.near(p);var need=t.need(p)
+	var msg=t.tool_name(p.tool)
+	var use="A" if pad else "E"
+	var action="X" if pad else "F"
+	if not s.own:msg=use+"   Comprar fazenda"
+	elif near[0]=="site":msg=use+"   "+building_label(near[1])
+	elif near[0]=="gate":msg=use+"   Ir para a "+Port.AREA[1-p.zoneid]
+	elif near[1]>=0:msg=use+"   Conversar com "+Port.N[near[1]][0]
+	elif need==-2:msg=Port.CROP[s.soil[g.tile(p.street)+p.dir][0]]+"  ·  Regado"
+	elif need==p.tool:msg=action+"   "+["Cortar","Quebrar pedra","Ceifar","Arar","Regar","Plantar ","Plantar ","Colher"][p.tool]+(t.tool_name(p.tool) if p.tool in [5,6] else "")
+	elif need>=0:msg+="  ·  "+("Escolha sementes" if need==Port.Kit.FIRST else "Use "+t.tool_name(need).to_lower())
+	elif not p.zoneid:msg=("Y" if pad else "Tab")+"   Caderno     "+("View" if pad else "M")+"   Mapa"
+	if near[0]=="site" and t.closest(p)>=0 and s.own:
+		msg+=("    B   " if pad else "    X   ")+"Conversar"
+	if p.nt>0:msg=p.note
+	elif pad and p.zoneid and near[0]!="site":msg="‹  LB     "+msg+"     RB  ›"
+	ribbon(msg,y-39)
+
+func journal(x,y,a,b):
+	for row in [[0,4,"37263285"],[0,0,"4a2931"],[3,0,"915535"],[6,0,"ebb866"],[8,0,"895035"],[10,0,"dab07b"],[13,0,"f4dfb5"]]:
+		var n=row[0];var c=Color(row[2])
+		rect(x+n+7,y+n+row[1],a-2*n-14,b-2*n,c)
+		rect(x+n,y+n+7+row[1],a-2*n,b-2*n-14,c)
+	for dx in [x+6,x+a-28]:
+		for dy in [y+4,y+b-31]:detail(dx,dy,255,34,14,14)
+
+func village_hud(pad):
+	var t=g.town
+	field_clock()
+	if not p.menu:
+		field_guidepost(pad)
+		tool_belt(pad)
+	elif p.pageid=="map":atlas_page(pad)
+	else:
+		rect(0,0,w,720,Color("37273954"))
+		var page=t.tab(p)
+		var x=w/2-297
+		journal(x,97,594,505)
+		detail(x+25,112,232,33,16,16)
+		rect(x+24,151,546,2,Color("ba895f"))
+		ink(x+67,138,page[0],22,PINE,0,490)
+		var y=paragraph(page[1],x+27,182,540)+6
+		var rows=page[2]
+		var count=mini(rows.size(),maxi(1,int((551-y)/37)))
+		p.cursor=clampi(p.cursor,0,rows.size()-1)
+		var start=clampi(p.cursor-count+1,0,rows.size()-count)
+		for i in range(start,start+count):
+			var on=p.cursor==i
+			rect(x+25,y,544,33,Color("a2c4a1") if on else Color("e9ca98"))
+			if p.pageid=="kit":detail(x+30,y+4,tool_icon(i)*26,142,24,24,1)
+			elif on:detail(x+28,y+3,255,34,14,14)
+			ink(x+60,y+23,rows[i],16,PINE if on else INK,0,500)
+			hit(x+25,y,544,34,i,"use");y+=37
+		ink(x+28,578,"↑ ↓    A   Escolher      B   Voltar" if pad else "↑ ↓   Enter / E   Escolher    Esc   Voltar",15,INK)
+		ink(x+562,578,str(p.cursor+1)+" / "+str(rows.size()),15,INK,2)
+	if p.menu and p.nt>0:ribbon(p.note,610)
+	if g.scene=="pause":pause_menu()
+	if p.fade>0:rect(0,0,w,720,Color(0,0,0,clampf(1.18-absf(2*p.fade/Port.FADE-1.)*1.18,0.,1.)))

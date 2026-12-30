@@ -1,0 +1,31 @@
+# Histórico de Plant & Hunt
+
+## 0.5.1d · Aprovada em 29/12/2026
+
+A primeira publicação da superfície neste repositório reúne a campanha de Porto de Cima e todas as revisões aprovadas até a 0.5.1d. O projeto independente do Lume permanece separado.
+
+| Etapa | Entrega |
+|---|---|
+| Porto de Cima | Compra da fazenda, moradores, vínculos, favores, concorrência, clima, cultivos, aves, empreendimentos e funcionários. Campanha em oito atos. |
+| Vila e fazenda | Mapas distintos com transição, terra livre para cultivar, variações de aparência e água com profundidade, reflexos e peixes. |
+| 0.3 | Fachadas próprias para os 11 destinos e miniaturas no mapa. |
+| 0.3.1 | Portal de ida e volta e entrada de novos personagens pela superfície. |
+| 0.4 | Texturas do solo, caminhos, canteiros contínuos e variações sazonais. |
+| 0.5 | Pátios, degraus, beirais, vegetação e integração das construções ao terreno. |
+| 0.5.1 | Sombras direcionais, contato com o chão e iluminação dos postes. |
+| 0.5.1b | Anoitecer gradual, luz local, feixes de sol e luar. |
+| 0.5.1c | Sombras móveis de nuvens, sincronizadas entre as duas câmeras. |
+| 0.5.1d | Relógio ilustrado, diário, cinto individual com oito espaços, animações e ações específicas por ferramenta. E/A interage e F/X usa a ferramenta. |
+
+### Verificação
+
+A versão passou por 220 verificações da superfície e 333 do Lume tanto no projeto quanto no pacote exportado, em modo headless no Godot 4.8. As prévias da superfície foram reconstruídas dos registros de desenho do jogo. A execução nativa do atalho no Windows não fez parte dessa bateria.
+
+O download de Windows contém o motor em quatro volumes e os dados em dois. O atalho monta localmente os mesmos binários da edição aprovada. Para conferir após a montagem, compare os valores SHA-256.
+
+| Arquivo | SHA-256 |
+|---|---|
+| Plant-and-Hunt.exe | `582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb` |
+| Plant-and-Hunt.pck | `242620bc53bffecc913362637afcfb68623339dd1ba3ea3e3101be3abbd68c64` |
+
+[Voltar ao jogo](README.md) · [Detalhes técnicos](projeto/README.md)
