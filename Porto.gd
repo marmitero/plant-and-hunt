@@ -7,6 +7,7 @@ const ST=Land.ST
 const GATE=Land.GATE
 const AREA=["Vila","Fazenda"]
 const FADE=.36
+var breeze=preload("res://Brisa.gd").new()
 var paths=[]
 var npm=[]
 var dests=[]
@@ -43,6 +44,7 @@ var beds={}
 var current={}
 func begin(game,loaded):
 	game_ref=weakref(game)
+	breeze.flights.clear();breeze.debris.clear()
 	s=loaded.get("porto",{}) if loaded else {}
 	if s.is_empty():
 		s={"up":not g.test or "--porto" in OS.get_cmdline_user_args(),"own":false,"day":1,"time":540.,"cash":300,"bag":[0,0,0,0,0,3,0,0],"display":[0,0,0,0],"seed":[5,4],"soil":{},"hens":0,"fed":false,"eggs":0,"pop":8,"side":0,"promo":1,"ads":0,"staff":[],"on":[],"shops":[false,false,false,false],"prices":[1,1,1,1],"opened":[false,false,false,false],"queues":[[],[],[],[]],"dirty":0,"friends":{},"pairs":{},"dates":{},"talk":{},"gifts":{},"fav":[],"log":[],"step":0,"votes":[],"facts":{},"days":{},"sales":0,"harvest":0,"tips":0,"met":{},"rain":false,"results":[],"paper":"Os dois armazéns disputam o primeiro freguês.","end":-1,"income":0,"used":{},"born":{}}
@@ -401,6 +403,7 @@ func work(p):
 	if action<=Kit.SICKLE:
 		var k=shrub[q]
 		s.cleared[q]=true
+		if g.effects:breeze.scatter(g.pos(q),k,g.clock)
 		paths[1].set_point_solid(q,false)
 		if action==Kit.AXE:
 			var wood=3 if k<=2 else 1
