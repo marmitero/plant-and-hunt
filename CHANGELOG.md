@@ -1,5 +1,11 @@
 # Histórico de Plant & Hunt
 
+## 0.5.2a · Aprovada em 29/12/2026
+
+- **0.5.2** · Fundações e acessos próprios para 11 locais, incluindo as duas fases da banca rural. Vegetação sazonal, objetos em primeiro plano e oclusão independente na tela dividida.
+- **0.5.2a** · Remoção de bordas duplicadas, contornos coloridos nos personagens e fachadas, revisão de telhas e beirais. A escala dos personagens e o formato dos salvamentos permanecem iguais.
+- **Validação** · 337 verificações do Lume e 236 de Porto de Cima no projeto e no pacote exportado usando Godot 4.8 sem janela. Prévias reconstruídas dos registros de desenho. O executável não foi testado diretamente no Windows.
+
 ## 0.5.1d · Aprovada em 29/12/2026
 
 A primeira publicação da superfície neste repositório reúne a campanha de Porto de Cima e todas as revisões aprovadas até a 0.5.1d. O projeto independente do Lume permanece separado.

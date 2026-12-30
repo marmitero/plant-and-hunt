@@ -3,9 +3,9 @@ setlocal
 pushd "%~dp0" || exit /b 1
 if not exist "dados\porto.001" goto falta
 if not exist "dados\porto.002" goto falta
-if exist "Plant-and-Hunt.pck" for %%F in ("Plant-and-Hunt.pck") do if "%%~zF"=="13038504" goto motor
+if exist "Plant-and-Hunt.pck" for %%F in ("Plant-and-Hunt.pck") do if "%%~zF"=="13232220" goto motor
 copy /b /y "dados\porto.001"+"dados\porto.002" "Plant-and-Hunt.pck.tmp" >nul || goto falta
-for %%F in ("Plant-and-Hunt.pck.tmp") do if not "%%~zF"=="13038504" goto falta
+for %%F in ("Plant-and-Hunt.pck.tmp") do if not "%%~zF"=="13232220" goto falta
 move /y "Plant-and-Hunt.pck.tmp" "Plant-and-Hunt.pck" >nul || goto falta
 :motor
 if exist "Plant-and-Hunt.exe" goto jogar

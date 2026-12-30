@@ -27,11 +27,41 @@ function box(x,y,w,h,c){for(let v=0;v<h;v++)for(let u=0;u<w;u++)dot(x+u,y+v,c)}
 function line(x,y,X,Y,c,d=1){let n=max(1,abs(X-x),abs(Y-y));for(let i=0;i<=n;i++)box(x+(X-x)*i/n,y+(Y-y)*i/n,d,d,c)}
 function ellipse(x,y,a,b,c){for(let j=-b;j<=b;j++){let n=R(a*sqrt(1-j*j/b/b));box(x-n,y+j,n*2+1,1,c)}}
 function disc(x,y,r,c){ellipse(x,y,r,r,c)}
+// A luz do alto à esquerda colore a borda com o próprio material.
+// Conservar os vãos escuros e as linhas internas, sem expandir traços já existentes.
+const lineColors=new Set([ink,shade,...[oak,pine,stone,iron,blue,green,jade,brick,wine,violet,brass,cyan,leaf].map(p=>p[0])])
+const rgb=c=>[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))
+function paintEdge(x,y,c){
+ if(c&&!lineColors.has(c))return c
+ let sum=[0,0,0],count=0,lit=false,open=false
+ for(const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1]]){
+  let n=pix[y+dy]?.[x+dx]
+  if(n?.length!==6){
+   open=true
+   if(c&&(dx<0||dy<0))lit=true
+   continue
+  }
+  if(!c){
+   if(lineColors.has(n))return null
+   if(dx>0||dy>0)lit=true
+  }
+  if(lineColors.has(n))n=pix[y+2*dy]?.[x+2*dx]
+  if(n?.length!==6||lineColors.has(n))continue
+  const color=rgb(n)
+  for(let j=0;j<3;j++)sum[j]+=color[j]
+  count++
+ }
+ if(!count)return c
+ const edge=!c||open
+ const amount=edge ? (lit ? .55 : .32) : (c===ink ? .34 : .25)
+ let base=rgb(c||ink)
+ const line=base.map((v,i)=>R(v+(sum[i]/count-v)*amount).toString(16).padStart(2,'0')).join('')
+ return c?line:line+(lit?'bf':'e0')
+}
 function end(){
  const im=ctx.createImageData(W,H)
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  let c=pix[y][x]
-  if(!c&&[pix[y-1]?.[x],pix[y+1]?.[x],pix[y][x-1],pix[y][x+1]].some(a=>a&&a.length===6))c=ink
+  const c=paintEdge(x,y,pix[y][x])
   if(c){let i=(y*W+x)*4;for(let k=0;k<4;k++)im.data[i+k]=parseInt(c.slice(k*2,k*2+2)||'ff',16)}
  }
  ctx.putImageData(im,slot%4*W,F(slot/4)*H)
@@ -64,7 +94,7 @@ function masonry(x,y,w,h,p=stone,k=3,step=6){
  }
 }
 function trim(x,y,w,p=oak){
- box(x,y,w,6,ink);box(x+1,y,w-2,4,p[1]);box(x+1,y,w-2,2,p[4]);box(x+2,y,w-4,1,p[5])
+ box(x,y,w,6,ink);box(x+1,y,w-2,5,p[1]);box(x+1,y,w-2,2,p[4]);box(x+2,y,w-4,1,p[5])
  for(let i=5;i<w-3;i+=9){box(x+i,y+2,3,4,p[0]);box(x+i,y+2,2,3,p[3])}
 }
 // Hipped/sloped roof. Staggered courses, exposed edges, recessed tile joints.
@@ -72,7 +102,7 @@ function roof(x,y,w,h,p,sl=12,sr=sl,style=0){
  let step=style==1?8:6
  for(let v=0;v<h;v++){
   let a=x+R(sl*(1-v/h)),b=x+w-R(sr*(1-v/h)),t=v%step
-  box(a-2,y+v,b-a+4,1,p[0])
+  box(a-1,y+v,b-a+2,1,p[0])
   for(let u=a;u<b;u++){
    let dx=u-a,dy=b-u,off=style==1?F(v*.5):0
    let g=(u+F(v/step)*5+off)%(style==2?6:10)
@@ -81,6 +111,8 @@ function roof(x,y,w,h,p,sl=12,sr=sl,style=0){
    if(dy<sr*v/h*.95)k--
    else if(dx<sl*v/h*.92)k+=1
    if(rng(20)==0)k-=1
+   // Juntas mais rasas na face das telhas. A sombra forte fica sob o beiral.
+   if(k<=1&&v<h-1&&dx>0&&dy>1)k=(g==0||g==9||dy<sr*v/h*.95)?1:2
    dot(u,y+v,p[max(0,min(k,5))])
   }
  }
@@ -99,7 +131,7 @@ function gable(x,y,a,h,p,wall,beam=oak){
    let u=x+j*r
    box(u-5,y+v,11,1,ink)
    box(u-4,y+v,9,1,p[j>0?2:3]);box(u+(j>0?2:-4),y+v,2,1,p[j>0?4:5])
-   if((v+4)%6===0)box(u-4,y+v,9,1,p[1])
+   if((v+4)%6===0)box(u-4,y+v,9,1,p[j<0?2:1])
    dot(u-j*4,y+v,beam[4])
   }
  }
@@ -491,7 +523,7 @@ const lights=[
 for(let k=0;k<N;k++){
  const X=k%4*W,Y=F(k/4)*H,im=ctx.getImageData(X,Y,W,H),a=im.data
  for(let i=0;i<a.length;i+=4){
-  if(a[i+3]<250)continue
+  if(a[i+3]<180)continue
   let x=i/4%W,y=F(i/4/W),q=0
   for(let [u,v,r] of lights[k])q+=max(0,1-((x-u)**2+(y-v)**2)/r**2)**2
   let cool=k==2||k==9,glow=cool?[25,157,156]:[194,99,18]
@@ -509,7 +541,8 @@ for(let n=0;n<12;n++){
   for(let i=3;i<=21;i++)for(let k=-1;k<=6;k++){
    if(k>1&&i<8)continue
    let x=24+i*u-v*k,y=24+i*v+u*k
-   box(x-1,y-1,2,2,k<0||k==6||i==21?ink:k==0||i==8?brass[3]:k==5||i>18?brick[3]:butter)
+   if(k<0||k==6||i==21)dot(x,y,k<0?oak[2]:oak[1])
+   else box(x-1,y-1,2,2,k==0||i==8?brass[3]:k==5||i>18?brick[3]:butter)
   }
  }
  disc(24,24,5,ink);disc(24,24,4,brass[3]);disc(24,24,2,butter)

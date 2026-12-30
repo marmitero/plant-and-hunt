@@ -1,8 +1,8 @@
 # Plant & Hunt · Porto de Cima
 
-**0.5.1d aprovada** · Windows x64 · Godot 4.8 · Português brasileiro · Solo ou dois jogadores locais
+**0.5.2a aprovada** · Windows x64 · Godot 4.8 · Português brasileiro · Solo ou dois jogadores locais
 
-[**Baixar o jogo para Windows**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.1d.zip)　·　[**Baixar o projeto Godot**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.1d.zip)　·　[Primeiros passos](jogo/LEIA-ME.txt)　·　[Histórico de versões](CHANGELOG.md)
+[**Baixar o jogo para Windows**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.2a.zip)　·　[**Baixar o projeto Godot**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.2a.zip)　·　[Primeiros passos](jogo/LEIA-ME.txt)　·　[Histórico de versões](CHANGELOG.md)
 
 ![A fazenda Volta do Rio ao meio-dia, com o relógio e o cinto de ferramentas](guia/porto/Plant-and-Hunt-0.5.1d-HUD.png)
 
@@ -12,11 +12,21 @@ Em **Porto de Cima**, você decide quanto tempo dedicar à investigação. Há *
 
 [Primeiro dia](#primeiro-dia) · [Ferramentas](#ferramentas) · [Cooperativo](#dupla) · [Guia do Lume](#indice) · [Bestiário](#bestiario) · [Projeto e salvamentos](#projeto)
 
+## Novidades da 0.5.2a
+
+A varanda de madeira da fazenda, a rampa do galinheiro e a escadaria de pedra do cartório ajudam a reconhecer cada entrada. Os acessos dos 11 locais ganharam marcas de uso e vegetação sazonal na 0.5.2. Cada câmera ajusta a transparência dos obstáculos conforme a posição do seu jogador.
+
+Na 0.5.2a, as bordas dos personagens, NPCs e construções acompanham as cores do cabelo, da roupa e dos materiais. A comparação mostra o traço anterior à esquerda e o aprovado à direita.
+
+![Contornos dos moradores e da fazenda](guia/porto/Plant-and-Hunt-0.5.2a-Contornos.png)
+
+[Praça](guia/porto/Plant-and-Hunt-0.5.2a-Praca.png) · [Fazenda à noite](guia/porto/Plant-and-Hunt-0.5.2a-Noite.png) · [Dia e noite](guia/porto/Plant-and-Hunt-0.5.2a-Vila.png) · [Galeria das fundações na 0.5.2](guia/porto/Plant-and-Hunt-0.5.2-Enderecos.png)
+
 <a id="primeiro-dia"></a>
 
 ## Seu primeiro dia
 
-1. Extraia o [ZIP de Windows](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.1d.zip) inteiro em uma pasta nova e abra **jogar.bat**. Mantenha as pastas `motor` e `dados` juntas. O atalho prepara o jogo offline na primeira execução.
+1. Extraia o [ZIP de Windows](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.2a.zip) inteiro em uma pasta nova e abra **jogar.bat**. Mantenha as pastas `motor` e `dados` juntas. O atalho prepara o jogo offline na primeira execução.
 2. Escolha solo ou dupla e um perfil por pessoa. No anúncio, vá ao balcão de Benta. A compra deixa **60 coroas** para começar.
 3. Abra o caderno com **Tab / Y** e procure Nilo. Para ir direto à fazenda, siga a estrada a oeste da vila. **M / View** abre o mapa e permite marcar o destino.
 4. Prepare a terra com a enxada, troque para as sementes e termine com o regador. Guarde seis madeiras e 20 coroas para construir sua primeira banca.
@@ -786,9 +796,9 @@ A esquiva concede 0,31 segundo de invulnerabilidade e recarrega em 1,23 segundo.
 
 ### Abrir no Godot 4.8
 
-[Baixe o projeto editável](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.1d.zip), extraia o ZIP e importe **project.godot** no editor. Se você clonou a branch principal, abra [projeto/project.godot](projeto/project.godot). Use **F5** para jogar. Para exportar, instale os modelos de exportação do Godot 4.8 e escolha uma pasta de saída para o perfil Windows. Mantenha `Plant-and-Hunt.exe` e `Plant-and-Hunt.pck` juntos.
+[Baixe o projeto editável](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.2a.zip), extraia o ZIP e importe **project.godot** no editor. Se você clonou a branch principal, abra [projeto/project.godot](projeto/project.godot). Use **F5** para jogar. Para exportar, instale os modelos de exportação do Godot 4.8 e escolha uma pasta de saída para o perfil Windows. Mantenha `Plant-and-Hunt.exe` e `Plant-and-Hunt.pck` juntos.
 
-A 0.5.1d passou por 553 verificações no projeto e outras 553 nos dados exportados. Veja o [registro da versão](CHANGELOG.md).
+A 0.5.2a passou por 573 verificações no projeto e outras 573 nos dados exportados. Veja o [registro da versão](CHANGELOG.md).
 
 Na pasta que contém `project.godot`, com o comando `godot` disponível no PATH, rode os testes de integração.
 
@@ -806,4 +816,4 @@ As figuras usam os sprites e as camadas do jogo. Os retratos animados percorrem 
 
 Arte e conteúdo de **Lume das Marés** · Música original gerada com Sound · Efeitos sintetizados · Tipografia [DejaVu](projeto/Fonte.txt) · [Godot Engine](projeto/Godot.txt) e [bibliotecas](projeto/Godot-Bibliotecas.txt).
 
-[Voltar ao guia](#indice)　·　[Baixar o jogo](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.1d.zip)
+[Voltar ao guia](#indice)　·　[Baixar o jogo](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.2a.zip)

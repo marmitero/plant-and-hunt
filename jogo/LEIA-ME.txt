@@ -1,4 +1,4 @@
-PLANT & HUNT    •    Porto de Cima    •    protótipo 0.5.1d para Windows x64
+PLANT & HUNT    •    Porto de Cima    •    protótipo 0.5.2a para Windows x64
 
 Extraia o ZIP completo e abra jogar.bat. O jogo roda offline, sem instalar o editor.
 Salvamentos separados do Lume em %APPDATA%\Godot\app_userdata\Plant and Hunt
@@ -85,6 +85,18 @@ Os episódios são textuais e usam metas de atividade e conversas. Cada ato
 exige uma contribuição coletiva. Escolha a rota que preferir. As decisões
 finais de cada ato exigem acordo em dupla. O arquivo de decisões registra
 as consequências narrativas, algumas ainda não simuladas fisicamente.
+
+VERSÃO 0.5.2a    •    CONTORNOS
+
+Bordas mais finas nos cabelos e telhados. As linhas das roupas, da madeira, das pedras e das telhas
+acompanham suas cores. O tamanho e os movimentos dos personagens continuam iguais.
+
+VERSÃO 0.5.2    •    FUNDAÇÕES E ACESSOS
+
+As fachadas ganharam bases de pedra, tijolo ou madeira, com trilhas de uso e vegetação sazonal.
+Procure a caixa de correio na varanda da fazenda, a balança do armazém e a rampa do galinheiro.
+Ao passar atrás das construções, cada jogador vê a transparência ajustada à sua posição.
+As entradas, os controles e os salvamentos continuam nos mesmos lugares.
 
 VERSÃO 0.5.1d    •    FERRAMENTAS E INTERFACE
 O relógio acompanha o tempo e o clima. Os símbolos mostram coroas e fama.
