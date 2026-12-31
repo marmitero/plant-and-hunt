@@ -1,5 +1,12 @@
 # Histórico de Plant & Hunt
 
+## 0.5.4 · Aprovada em 31/12/2026
+
+- **Clima e plantio** · A Gazeta mostra o tempo atual e a previsão de amanhã. Garoa, chuva, temporal e neve regam as plantações. A neblina se dissipa ao longo da manhã.
+- **Imagem e som** · Novos ícones do relógio, pingos nos beirais, poças, reflexos de lampiões, círculos na água e pegadas temporárias. O som da chuva varia com a intensidade e o trovão acompanha o clarão.
+- **Cooperativo e salvamentos** · As câmeras compartilham o clima e os rastros dos dois jogadores. A previsão persiste ao reabrir o mundo. O formato de salvamento foi mantido.
+- **Validação** · O projeto e os dados exportados passaram por 337 verificações do Lume e 267 de Porto de Cima por pacote no Godot 4.8 sem janela. As [imagens](guia/porto/Plant-and-Hunt-0.5.4-Estacoes.png) e o [vídeo](guia/porto/Plant-and-Hunt-0.5.4-Clima.mp4) usam os registros de desenho do jogo. O executável não foi testado diretamente no Windows.
+
 ## 0.5.3 · Aprovada em 29/12/2026
 
 - **Vegetação** · Sete poses de vento para copas e capim, raízes fixas, cultivos que se inclinam e partículas ao cortar árvores e touceiras.

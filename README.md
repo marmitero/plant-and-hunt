@@ -1,8 +1,8 @@
 # Plant & Hunt · Porto de Cima
 
-**0.5.3 aprovada** · Windows x64 · Godot 4.8 · Português brasileiro · Solo ou dois jogadores locais
+**0.5.4 aprovada** · Windows x64 · Godot 4.8 · Português brasileiro · Solo ou dois jogadores locais
 
-[**Baixar o jogo para Windows**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.3.zip)　·　[**Baixar o projeto Godot**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.3.zip)　·　[Primeiros passos](jogo/LEIA-ME.txt)　·　[Histórico de versões](CHANGELOG.md)
+[**Baixar o jogo para Windows**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.4.zip)　·　[**Baixar o projeto Godot**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.4.zip)　·　[Primeiros passos](jogo/LEIA-ME.txt)　·　[Histórico de versões](CHANGELOG.md)
 
 ![A fazenda Volta do Rio ao meio-dia, com o relógio e o cinto de ferramentas](guia/porto/Plant-and-Hunt-0.5.1d-HUD.png)
 
@@ -10,7 +10,26 @@ Um anúncio no jornal promete uma fazenda por 240 coroas. No cartório, Benta en
 
 Em **Porto de Cima**, você decide quanto tempo dedicar à investigação. Há **32 episódios em oito atos**, quatro desfechos e uma vila inteira com quem negociar. Abaixo da fazenda, o portal leva às nove regiões do Lume.
 
-[Primeiro dia](#primeiro-dia) · [Ferramentas](#ferramentas) · [Cooperativo](#dupla) · [Guia do Lume](#indice) · [Bestiário](#bestiario) · [Projeto e salvamentos](#projeto)
+[Clima](#clima) · [Primeiro dia](#primeiro-dia) · [Ferramentas](#ferramentas) · [Cooperativo](#dupla) · [Guia do Lume](#indice) · [Bestiário](#bestiario) · [Projeto e salvamentos](#projeto)
+
+<a id="clima"></a>
+
+## 0.5.4 · Clima, chuva e efeitos sazonais
+
+Antes de sair para a fazenda, abra o **Caderno → Gazeta** com **Tab / Y** e confira a previsão de amanhã. O relógio mostra o tempo atual. Se o dia amanhecer com garoa, chuva, temporal ou neve, guarde o regador. A precipitação molha até as sementes plantadas naquele dia. Se houver só neblina, a horta ainda precisa de água.
+
+![Neblina de outono, garoa na praça, chuva à noite, temporal na ponte, pegadas na neve e previsão na Gazeta](guia/porto/Plant-and-Hunt-0.5.4-Estacoes.png)
+
+[Ver as cinco cenas com som ambiente · 18 segundos](guia/porto/Plant-and-Hunt-0.5.4-Clima.mp4)
+
+| Estação | Chance de precipitação por dia | Onde observar |
+|---|---:|---|
+| Primavera | 29% | Passe pela praça durante a garoa e repare nos pingos dos beirais. |
+| Verão | 21% | Na ponte, observe os círculos no rio e ouça o trovão depois do clarão. |
+| Outono | 24% | A neblina é mais comum nas manhãs secas e se dissipa até as 8h25. |
+| Inverno | 18% | Durante a neve, saia do caminho para ver as pegadas dos dois jogadores. |
+
+O primeiro dia é seco. A previsão acompanha o mundo e a data, mesmo depois de salvar e voltar. Em dupla, as câmeras mostram a mesma chuva e o som ambiente toca uma única vez. Para reduzir o movimento e desativar os clarões, desligue **Efeitos de tela** nas opções.
 
 ## 0.5.3 · Vegetação, vento e vida ambiente
 
@@ -36,7 +55,7 @@ Na 0.5.2a, as bordas dos personagens, NPCs e construções acompanham as cores d
 
 ## Seu primeiro dia
 
-1. Extraia o [ZIP de Windows](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.3.zip) inteiro em uma pasta nova e abra **jogar.bat**. Mantenha as pastas `motor` e `dados` juntas. O atalho prepara o jogo offline na primeira execução.
+1. Extraia o [ZIP de Windows](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.4.zip) inteiro em uma pasta nova e abra **jogar.bat**. Mantenha as pastas `motor` e `dados` juntas. O atalho prepara o jogo offline na primeira execução.
 2. Escolha solo ou dupla e um perfil por pessoa. No anúncio, vá ao balcão de Benta. A compra deixa **60 coroas** para começar.
 3. Abra o caderno com **Tab / Y** e procure Nilo. Para ir direto à fazenda, siga a estrada a oeste da vila. **M / View** abre o mapa e permite marcar o destino.
 4. Prepare a terra com a enxada, troque para as sementes e termine com o regador. Guarde seis madeiras e 20 coroas para construir sua primeira banca.
@@ -806,9 +825,9 @@ A esquiva concede 0,31 segundo de invulnerabilidade e recarrega em 1,23 segundo.
 
 ### Abrir no Godot 4.8
 
-[Baixe o projeto editável](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.3.zip), extraia o ZIP e importe **project.godot** no editor. Se você clonou a branch principal, abra [projeto/project.godot](projeto/project.godot). Use **F5** para jogar. Para exportar, instale os modelos de exportação do Godot 4.8 e escolha uma pasta de saída para o perfil Windows. Mantenha `Plant-and-Hunt.exe` e `Plant-and-Hunt.pck` juntos.
+[Baixe o projeto editável](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.4.zip), extraia o ZIP e importe **project.godot** no editor. Se você clonou a branch principal, abra [projeto/project.godot](projeto/project.godot). Use **F5** para jogar. Para exportar, instale os modelos de exportação do Godot 4.8 e escolha uma pasta de saída para o perfil Windows. Mantenha `Plant-and-Hunt.exe` e `Plant-and-Hunt.pck` juntos.
 
-A 0.5.3 passou por 589 verificações no projeto e outras 589 nos dados exportados. Veja o [registro da versão](CHANGELOG.md).
+A 0.5.4 passou pelas mesmas 604 verificações no projeto e nos dados exportados, com 337 do Lume e 267 de Porto de Cima. Veja o [registro da versão](CHANGELOG.md).
 
 Na pasta que contém `project.godot`, com o comando `godot` disponível no PATH, rode os testes de integração.
 
@@ -826,4 +845,4 @@ As figuras usam os sprites e as camadas do jogo. Os retratos animados percorrem 
 
 Arte e conteúdo de **Lume das Marés** · Música original gerada com Sound · Efeitos sintetizados · Tipografia [DejaVu](projeto/Fonte.txt) · [Godot Engine](projeto/Godot.txt) e [bibliotecas](projeto/Godot-Bibliotecas.txt).
 
-[Voltar ao guia](#indice)　·　[Baixar o jogo](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.3.zip)
+[Voltar ao guia](#indice)　·　[Baixar o jogo](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.4.zip)

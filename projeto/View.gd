@@ -15,6 +15,8 @@ var idx
 var ui
 var dst
 var overlay
+const Climate=preload("res://Clima.gd")
+var weather_kind=Climate.CLEAR
 const Daylight=preload("res://Atmosphere.gd")
 var sky_light=Daylight.new()
 var street_signs=[]
@@ -642,7 +644,7 @@ func title_menu():
 				for j in range(-3,4):rect(140-abs(j)*3,y-12+j*4,14-abs(j)*3,4,mint)
 			txt(178,y,["Jogar","Opções","Sair"][i],32,mint if i==g.selected else muted)
 			hit(112,y-42,370,58,i,"use")
-		txt(1232,682,"Plant & Hunt  •  0.5.3",16,muted,2)
+		txt(1232,682,"Plant & Hunt  •  0.5.4",16,muted,2)
 	else:
 		var page=g.screen
 		var header={"worlds":"Escolher mundo","people":"Personagem de J"+str(g.travelers.size()+1),"editor":"Criar personagem","new_world":"Criar mundo","controls":"Como jogar?","settings":"Opções"}[page]
@@ -1525,7 +1527,7 @@ static func grove_index(kind,x,y):
 	return GRASS_VARIANTS[absi(hash(Vector2i(x,y)))%GRASS_VARIANTS.size()]
 
 func eave_rain(pt,k):
-	if not g.effects or not g.town.s.rain or k in [9,11]:return
+	if not g.effects or not Climate.liquid(weather_kind) or k in [9,11]:return
 	for j in 4:
 		var side=-1 if j%2==0 else 1
 		var fx=side*(WIDTHS[k]-7-(j/2)*11)
@@ -1653,19 +1655,6 @@ static func plot_mask(plots,cell):
 	if plots.has(cell+Vector2i.LEFT):mask|=8
 	return mask
 
-func puddles(t,m):
-	# Busca esparsa, em blocos fixos do mapa, para as duas câmeras.
-	var start=Vector2i((cam/(z*64.)).floor())
-	var end=Vector2i(((cam+size)/(z*64.)).ceil())
-	for y in range(start.y,end.y):
-		for x in range(start.x,end.x):
-			var h=absi(hash(Vector2i(x,y)))
-			if h%3!=0:continue
-			var cell=Vector2i(x*4+h%4,y*4+(h>>3)%4)
-			if t.ground(cell,m)!="." or (m and t.s.tilled.has(cell)):continue
-			var step=mini(3,(h+int(g.clock*8))%11) if g.effects else 3
-			soil_art(point(Vector2(cell)*16),192+step*16,136,16,16)
-
 func outside():
 	var t=g.town;var s=t.s;var m=p.zoneid
 	var epoch=t.season()
@@ -1674,7 +1663,7 @@ func outside():
 	dst.draw_texture_rect(texture,Rect2(-cam,texture.get_size()*z),false)
 	if g.capture:records.append(["W",m+2*epoch,-cam.x,-cam.y,z])
 	currents(m)
-	if s.rain:puddles(t,m)
+	weather_kind=Climate.current(g)
 	var season=epoch
 	sun_vector=solar_vector(s.time)
 	sun_amount=sunlight(s.time,s.rain)
@@ -1720,6 +1709,7 @@ func outside():
 			shadow(foot.x,foot.y,8,2)
 		elif obj[2] in [3,4,5]:shadow(foot.x,foot.y,7,1)
 		objects.append([y,x,"grove",obj[2]])
+	t.climate.ground(self,m,weather_kind)
 	for i in 11:
 		if t.area(i)!=m:continue
 		var at=g.pos(Port.ST[i])
@@ -1801,15 +1791,13 @@ func outside():
 				rect(x+z,y-11*z,4*z,5*z,light_color());rect(x+z,y-12*z,3*z,2*z,pink);rect(x+5*z,y-9*z,2*z,z,gold);rect(x+3*z,y-10*z,z,z,dark)
 	for a in g.party:
 		if a.zoneid==m:sky_light.wanderer(point(a.street))
+	Climate.mist(self,weather_kind,m)
 	t.breeze.sky(self,m,season)
 	sky_light.finish(records,g.capture)
 
 func outdoor_labels():
 	var m=p.zoneid
-	if g.town.s.rain:
-		for i in 90:
-			var v=Vector2(fposmod(i*227-g.clock*88,w),fposmod(i*97+g.clock*410,720))
-			seg(v,v+Vector2(-4,14),Color(.79,.92,1.,.46-lantern_amount*.21),1)
+	Climate.fall(self,weather_kind,m)
 	for pt in street_signs:plate(pt,"← Fazenda" if m==0 else "Vila →",gold)
 	if p.menu or not m:return
 	var at=point(g.pos(g.tile(p.street)+p.dir))
@@ -1950,6 +1938,8 @@ func field_clock():
 	detail(80,10,200,0,89,34)
 	detail(78,67,420,0,82,18)
 	detail(8,8,k*48,0,48,48)
+	if weather_kind!=Climate.CLEAR:
+		Climate.stamp(self,Vector2(22,22),(weather_kind-1)*32,240,32,32,1.,2)
 	ink(106,35,"%02d  %s"%[(s.day-1)%28+1,Port.SEASON[t.season()]],16,INK,0,128)
 	ink(106,60,"%02d:%02d"%[t.hour(),int(s.time)%60],18,PINE)
 	ink(238,59,"Ano "+str((s.day-1)/112+1),14,INK,2,60)

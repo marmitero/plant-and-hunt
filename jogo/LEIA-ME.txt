@@ -1,4 +1,4 @@
-PLANT & HUNT    •    Porto de Cima    •    protótipo 0.5.3 para Windows x64
+PLANT & HUNT    •    Porto de Cima    •    protótipo 0.5.4 para Windows x64
 
 Extraia o ZIP completo e abra jogar.bat. O jogo roda offline, sem instalar o editor.
 Salvamentos separados do Lume em %APPDATA%\Godot\app_userdata\Plant and Hunt
@@ -85,6 +85,16 @@ Os episódios são textuais e usam metas de atividade e conversas. Cada ato
 exige uma contribuição coletiva. Escolha a rota que preferir. As decisões
 finais de cada ato exigem acordo em dupla. O arquivo de decisões registra
 as consequências narrativas, algumas ainda não simuladas fisicamente.
+
+VERSÃO 0.5.4    •    CLIMA, CHUVA E EFEITOS SAZONAIS
+
+Abra o Caderno e escolha Gazeta para consultar o tempo de hoje e de amanhã.
+O relógio indica o clima atual. A neblina se dispersa até as 8h25.
+Garoa, chuva, temporal e neve regam as mudas. Se houver apenas neblina,
+use o regador. O primeiro dia de um mundo novo é seco.
+Observe os pingos nos beirais, os círculos na água e os reflexos dos lampiões.
+No inverno, caminhe na neve fora dos caminhos para deixar pegadas.
+Desative Efeitos de tela para remover clarões e partículas. A rega continua.
 
 VERSÃO 0.5.3    •    VEGETAÇÃO, VENTO E VIDA AMBIENTE
 
