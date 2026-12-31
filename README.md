@@ -1,6 +1,23 @@
-# Plant & Hunt • Porto de Cima 0.5.3
+# Plant & Hunt • Porto de Cima 0.5.4
 
 Leia [Primeiros passos](Primeiros-passos.txt). O protótipo parte do Lume 1.6. Porto.gd simula a vila e Chronicle.gd guarda o roteiro. View.gd desenha a superfície com arte/porto.png. O gerador opcional tools/porto.js usa Node e @napi-rs/canvas. Testes da vila com godot --headless -- --test --porto e da caverna com godot --headless -- --test. Os testes de finais aceleram o calendário e injetam recursos.
+
+## 0.5.4 • Clima, chuva e efeitos sazonais
+
+Abra **Caderno → Gazeta** para planejar a rega. O relógio mostra o tempo atual. Garoa, chuva, temporal e neve molham os cultivos, inclusive os que você plantar no mesmo dia. A neblina aparece em algumas manhãs secas e se dissipa até 8h25.
+
+| Estação | Chance diária de precipitação | O que observar |
+| --- | ---: | --- |
+| Primavera | 29% | A garoa predomina nos dias úmidos. |
+| Verão | 21% | Há mais temporais entre os dias de chuva. |
+| Outono | 24% | A neblina é mais frequente nas manhãs secas. |
+| Inverno | 18% | A neve substitui a chuva. Cada jogador deixa pegadas por alguns segundos. |
+
+O primeiro dia é seco. A previsão usa a semente do mundo e o dia, preservando o estado do tempo já salvo. O clima da superfície é compartilhado na vila e na fazenda. Em tela dividida, as duas câmeras veem as mesmas gotas em cada local e ouvem uma única mistura de vento, chuva e trovão.
+
+Procure os reflexos dos lampiões ao anoitecer, as gotas dos beirais e os círculos no rio. Para remover as partículas, a neblina em movimento, as pegadas e os clarões dos temporais, desligue **Opções → Efeitos de tela**. A previsão e a rega continuam funcionando.
+
+A lógica está em `Clima.gd`. Os recursos acompanham o projeto. Para regenerá-los, rode `node tools/clima.js` com @napi-rs/canvas e `node tools/chuva.js` com FFmpeg e libvorbis, depois `godot --headless --import`. Para registrar cinco cenas e a Gazeta em `user://`, rode `godot --headless --fixed-fps 60 -- --test --porto --frames --clima`.
 
 ## 0.5.3 • Vegetação, vento e vida ambiente
 

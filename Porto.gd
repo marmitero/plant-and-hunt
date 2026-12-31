@@ -7,6 +7,8 @@ const ST=Land.ST
 const GATE=Land.GATE
 const AREA=["Vila","Fazenda"]
 const FADE=.36
+const Climate=preload("res://Clima.gd")
+var climate=Climate.new()
 var breeze=preload("res://Brisa.gd").new()
 var paths=[]
 var npm=[]
@@ -44,7 +46,7 @@ var beds={}
 var current={}
 func begin(game,loaded):
 	game_ref=weakref(game)
-	breeze.flights.clear();breeze.debris.clear()
+	breeze.flights.clear();breeze.debris.clear();climate.reset()
 	s=loaded.get("porto",{}) if loaded else {}
 	if s.is_empty():
 		s={"up":not g.test or "--porto" in OS.get_cmdline_user_args(),"own":false,"day":1,"time":540.,"cash":300,"bag":[0,0,0,0,0,3,0,0],"display":[0,0,0,0],"seed":[5,4],"soil":{},"hens":0,"fed":false,"eggs":0,"pop":8,"side":0,"promo":1,"ads":0,"staff":[],"on":[],"shops":[false,false,false,false],"prices":[1,1,1,1],"opened":[false,false,false,false],"queues":[[],[],[],[]],"dirty":0,"friends":{},"pairs":{},"dates":{},"talk":{},"gifts":{},"fav":[],"log":[],"step":0,"votes":[],"facts":{},"days":{},"sales":0,"harvest":0,"tips":0,"met":{},"rain":false,"results":[],"paper":"Os dois armazéns disputam o primeiro freguês.","end":-1,"income":0,"used":{},"born":{}}
@@ -161,7 +163,12 @@ func mark(kind):
 	s.days[s.day]=true
 	s.facts[kind]=s.facts.get(kind,0)+1
 func weather():
-	return "Chuva" if s.rain else "Sol"
+	var k=Climate.current(g)
+	if k==Climate.CLEAR and (s.time<395. or s.time>=1110.):return "Céu estrelado"
+	return Climate.NAMES[k]
+func bulletin():
+	var forecast=Climate.report(g.worldseed,s.day+1)
+	return "Hoje • "+weather()+"    Amanhã • "+forecast
 # Operações explícitas compartilhadas pelo agricultor e pela equipe.
 func plot(q,action):
 	if not s.tilled.has(q):return false
@@ -210,7 +217,7 @@ func run_job(j):
 		if s.bag[0]>0:s.bag[0]-=1;s.fed=true
 func dawn():
 	var old=season()
-	s.day+=1;s.time=360.;s.rain=g.rng.randf()<.23
+	s.day+=1;s.time=360.;s.rain=Climate.wet_on(g.worldseed,s.day)
 	s.promo=1+s.day%2
 	s.paper=["Casa Fio cobre o preço do vizinho.","Gaspar virou as placas. Fila extra no centro!","Dora deu café aos carregadores. Madeira pela metade.","O cupom de Gaspar sai no verso do jornal."][s.day%4]
 	if s.day%7==3:s.promo=2;s.paper="Folga de Dora • o Barlavento oferece cupons."
@@ -488,6 +495,8 @@ func open_store(i):
 func line_for(p,j):
 	if relation(p,j)>=18 and s.day%2==1:return N[j][3].split(". ")[0]+". "+["Cuide de quem assina com você.","Já confio em você para levar a chave.","Já apaguei seu nome do livro.","Meu violino ainda está no penhor.","Eu te levo no próximo barco.","Guardei uma coluna para você.","Hoje ponho mais um lugar na mesa.","Posso confiar em você na fundição.","Levo seu nome na próxima viagem.","Deixa eu medir tua porta um dia.","Com você eu consigo parar um minuto.","Nem sempre eu tive tanta coragem."][j]
 	if j in [2,3] and s.side!=0:return "Tenho um preço de amigo para você." if s.side==j else "Trouxe a tabela do vizinho para me provocar?"
+	if s.rain and season()==3:
+		return ["A praça amanheceu branca. Você viu as pegadas?","Hoje o cais ficou quieto. Até os barcos parecem dormir.","Vou tirar a neve das caixas antes da próxima entrega.","A lenha está seca. Entre e se aqueça.","O rio continua correndo debaixo da névoa.","Leve a Gazeta por dentro do casaco!","Dia de caldo grosso.","O calor da forja derreteu a neve do telhado.","Cuidado com a geada na ponte.","Os flocos cobriram as minhas pegadas.","Deixei as sementes junto ao fogão.","Lá embaixo nunca nevava."][j]
 	if s.rain:return ["A tinta vai borrar. Espere a chuva passar.","Barco molhado por dentro dá azar.","O frete da farinha dobrou com a chuva.","Hoje o meu telhado vale ouro.","Faz tempo que o rio não canta assim.","Salve os jornais de baixo!","Dia de caldo grosso.","Chuva no metal quente me dá arrepios.","Não vá descalço para a doca.","O assoalho da sua casa rangeu?","Hoje não vou pegar a barca tarde.","Toda chuva me devolve aquela noite."][j]
 	if s.day%2==0:return N[j][3].split(". ")[0]+"."
 	return N[j][4]
@@ -512,7 +521,7 @@ func tab(p):
 		"map":
 			for j in ST.size():a.append(SITE[j]+"   •   "+AREA[area(j)]+"   "+str(ST[j].x)+", "+str(ST[j].y))
 			return ["Destinos • "+AREA[p.zoneid]+" "+str(g.tile(p.street)),"Saída para a fazenda a oeste (3, 32). Volte a leste (80, 26). Pontes nas linhas 24 e 48. Equipe a ferramenta e use F ou X na casa à frente.",a]
-		"log":return ["Gazeta das Duas Pontes",s.paper+"\n"+("Casa Fio" if s.promo==1 else "Barlavento")+" oferece sementes em promoção.",s.log if s.log else ["Sem notícias ainda."]]
+		"log":return ["Gazeta das Duas Pontes",bulletin()+"\n"+s.paper+"\n"+("Casa Fio" if s.promo==1 else "Barlavento")+" oferece sementes em promoção.",s.log if s.log else ["Sem notícias ainda."]]
 		"decisions":return ["Atas de Porto de Cima","Votos dos moradores  •  "+str(s.votes.slice(0,7).count(0))+" / 7",s.results if s.results else ["Nenhuma decisão registrada."]]
 		"chapter":
 			if s.end>=0:return [Book.ENDS[s.end][0],Book.ENDS[s.end][2]+"\nNo domingo seguinte, o jornal anuncia a casa vizinha. Você leva os ovos.",["Continuar a vida na vila"]]

@@ -21,6 +21,7 @@ func _ready():
 	for i in 8:
 		samples.append(load("res://arte/s"+str(i)+".wav"))
 		var a=AudioStreamPlayer.new();a.volume_db=-9;add_child(a);voices.append(a)
+	town.climate.setup_audio(self)
 	music=AudioStreamPlayer.new()
 	music.stream=load("res://arte/lume.ogg");music.stream.loop=true
 	music.volume_db=-12;add_child(music)
@@ -478,7 +479,11 @@ func pad_front(p,v):
 func _process(dt):
 
 	clock+=dt
-	if scene=="play" and town.s.up:town.breeze.step(self,town.s)
+	if vol and not test:town.climate.mix_weather(self,dt)
+	if scene=="play" and town.s.up:
+		town.breeze.step(self,town.s)
+		town.climate.step(self)
+	elif not town.climate.trails.is_empty() or not town.climate.last.is_empty():town.climate.reset()
 	for v in panels:v.refresh()
 	if scene!="play" or test:return
 	play_tick(dt)
@@ -1068,6 +1073,7 @@ func test_outside_light(s):
 	check(left.spacing==30 and right.spacing==30 and left.veil.size.x+left.veil.position.x>=left.span.x,"sombra diurna cobre as duas câmeras com zoom")
 	scale_px=zoom
 	s.rain=true;await frame("dupla_dia_chuva")
+	check(panels[0].weather_kind==panels[1].weather_kind and panels[1].weather_kind>=View.Climate.DRIZZLE,"mesmo clima nas duas câmeras")
 	check(left.cloud_power==0. and left.beam_strength()<.06,"chuva evita sombra dupla sob céu fechado")
 	s.rain=false;effects=false;await frame("dupla_dia_simples")
 	check(not left.veil.visible and not right.veil.visible and left.cloud_power==0.,"dia sem sombras móveis com efeitos desativados")
@@ -1128,6 +1134,48 @@ func breeze_checks(t,s,p,b):
 	check(not B.daylight(s),"fauna diurna em repouso à noite")
 	check(rng.state==state,"vento não consome sorteios do mundo")
 	clock=start;s.rain=rain;s.time=hour
+
+func weather_checks(t,s,p,b):
+	var C=View.Climate
+	var state=rng.state
+	var channels=t.climate.sounds
+	check(channels.size()==3 and channels[0].stream.loop and channels[1].stream.loop and not channels[2].stream.loop,"dois ambientes e um trovão compartilhados")
+	check(C.levels(C.SNOW)[0]==-60. and C.levels(C.STORM)[0]>C.levels(C.DRIZZLE)[0],"neve sem som de chuva e volume por intensidade")
+	var seen={}
+	var stable=true
+	var winter=true
+	for date in range(1,1121):
+		var k=C.forecast(worldseed,date)
+		seen[k]=true
+		stable=stable and k==C.forecast(worldseed,date)
+		if k>=C.DRIZZLE:winter=winter and (k==C.SNOW)==(C.season(date)==3)
+	check(stable and seen.size()==6 and rng.state==state,"seis estados do tempo sem interferência nos sorteios")
+	check(not C.wet_on(worldseed,1) and winter,"chegada seca e precipitação de inverno em forma de neve")
+	check(C.fog_strength(C.FOG,395.)>C.fog_strength(C.FOG,450.) and C.fog_strength(C.FOG,505.)==0.,"neblina se dissipa pela manhã")
+	check(C.flash(2.46)==1. and C.flash(3.5)==0.,"duração do clarão")
+	check(t.bulletin().contains(C.report(worldseed,s.day+1)),"Gazeta antecipa o clima de amanhã")
+	var date0=s.day;var wet=s.rain;var start=clock;var detail=effects
+	var zone=p.zoneid;var zone2=b.zoneid;var loc=p.street;var loc2=b.street
+	var weather=t.climate
+	s.day=90;s.rain=true;effects=true
+	p.zoneid=1;b.zoneid=1;p.street=pos(Vector2i(30,30));b.street=pos(Vector2i(32,30))
+	weather.reset();weather.step(self)
+	p.street.x+=16;b.street.x+=16;weather.step(self)
+	check(weather.trails.size()==2 and weather.trails[0][4],"duas trilhas simultâneas na neve")
+	clock+=7.;weather.step(self)
+	check(weather.trails.is_empty(),"pegadas somem sem alterar o solo")
+	s.day=32;weather.step(self);p.street.x-=16;weather.step(self)
+	check(weather.trails.size()==1 and not weather.trails[0][4],"passos na chuva geram respingos")
+	effects=false;weather.step(self)
+	check(weather.trails.is_empty(),"efeitos desligados limpam as trilhas")
+	var seed0=s.seed[0]
+	var field=Vector2i(30,30)
+	s.tilled[field]=true
+	s.day=90
+	check(t.plot(field,t.Kit.FIRST) and s.soil[field][2],"plantio sob neve já nasce regado")
+	s.seed[0]=seed0;s.soil.erase(field);s.tilled.erase(field)
+	p.zoneid=zone;b.zoneid=zone2;p.street=loc;b.street=loc2
+	clock=start;s.day=date0;s.rain=wet;effects=detail;weather.reset()
 
 func surface_tests():
 	devices=[-1,7];catalog={"format":12,"people":[],"worlds":[]}
@@ -1199,6 +1247,7 @@ func surface_tests():
 	check(s.tilled.has(target) and t.need(b)==t.Kit.FIRST,"enxada pelo controle")
 	await frame("dupla")
 	breeze_checks(t,s,p,b)
+	weather_checks(t,s,p,b)
 	await test_outside_light(s)
 	b.dig=0.;press(7,JOY_BUTTON_X)
 	check(not s.soil.has(target) and s.seed[0]==5,"repetir enxada não planta")
@@ -1300,7 +1349,10 @@ func surface_tests():
 	for i in 9:
 		var q=Vector2i(25+i,27)
 		s.tilled[q]=true;t.plot(q,t.Kit.FIRST+i%2);t.plot(q,t.Kit.CAN)
-	t.dawn();t.dawn()
+	var expected_weather=View.Climate.forecast(worldseed,s.day+1)
+	t.dawn()
+	check(View.Climate.current(self)==expected_weather,"previsão confirmada ao amanhecer")
+	t.dawn()
 	check(s.soil[Vector2i(25,27)][1]==1,"irrigação")
 	for q in s.soil.keys():t.plot(q,t.Kit.BASKET if s.soil[q][1]>=t.DAYS[s.soil[q][0]] else t.Kit.CAN)
 	t.dawn()
@@ -1336,9 +1388,11 @@ func surface_tests():
 	check(s.up and p.zoneid==1 and b.zoneid==1 and not p.menu and not b.menu,"dupla retorna à fazenda pelo portal")
 	t.travel(p);t.travel(b)
 	command(-1,"surface");command(7,"surface")
+	var forecast_before_save=t.bulletin()
 	check(s.up and save_game(),"retorno por atalho e gravação")
 	read_catalog();play()
 	s=t.s;p=party[0];b=party[1]
+	check(t.bulletin()==forecast_before_save,"clima e previsão persistem ao reabrir o mundo")
 	check(s.shops.count(true)==4 and s.sales==3 and t.relation(p,1)==10,"persistência")
 	for i in 1200:t.tick(.25)
 	check(s.pairs.size()>0,"encontros autônomos")
@@ -1412,6 +1466,34 @@ func surface_tests():
 		s.time=1080.;await frame("azul")
 		s.time=1030.;await frame("ocaso")
 		p.street=pos(t.ST[6]+Vector2i(0,3))
+		if "--clima" in OS.get_cmdline_user_args():
+			var start=clock;var old_zoom=scale_px
+			var C=View.Climate
+			scale_px=3
+			for shot in 5:
+				var origin=[Vector2i(41,26),Vector2i(30,28),Vector2i(38,25),Vector2i(48,24),Vector2i(29,29)][shot]
+				p.zoneid=[0,0,1,0,1][shot];p.route=6 if not p.zoneid else 0
+				var epoch=[2,0,2,1,3][shot]
+				for d in 448:
+					var date=112*(d/28)+epoch*28+d%28+1
+					if C.forecast(worldseed,date)==shot+1:
+						s.day=date;break
+				s.rain=C.wet_on(worldseed,s.day)
+				s.time=[411.,680.,1200.,920.,580.][shot]
+				check(C.current(self)==shot+1,"cena de clima "+C.NAMES[shot+1])
+				t.breeze.flights.clear();t.climate.reset()
+				for tick in 54:
+					clock=38.+tick/15.
+					p.moving=shot==4 and tick>=6 and tick<38
+					p.dir=Vector2i.RIGHT if p.moving else Vector2i.DOWN
+					p.street=pos(origin)
+					if shot==4:p.street.x+=4*clampi(tick-6,0,32)
+					await frame("tempo%03d"%(shot*54+tick))
+			var history=s.log;s.log=[]
+			t.show(p,"log");await frame("gazeta54");t.close(p);s.log=history
+			p.moving=false;clock=start;scale_px=old_zoom;s.day=1;s.time=1030.;s.rain=false
+			p.zoneid=1;p.route=6;p.street=pos(t.ST[6]+Vector2i(0,3))
+			t.climate.reset();t.breeze.flights.clear()
 		if "--brisa" in OS.get_cmdline_user_args():
 			var start=clock
 			var old_zoom=scale_px

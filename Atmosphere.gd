@@ -1,6 +1,7 @@
 extends RefCounted
 # Luz da superfície. Cada câmera possui uma grade de iluminação e uma camada
 # aditiva. Ambas são desenhadas antes dos nomes, da mira e da interface.
+const Climate=preload("res://Clima.gd")
 const MASKS=preload("res://arte/feixes.png")
 const HALO=Rect2(0,384,256,256)
 const CONE=Rect2(256,384,256,256)
@@ -123,6 +124,18 @@ func begin(view,s):
 	veil.size=Vector2(dims)*spacing
 	air.size=span
 	var ambient=sky(night,sunset,wet,strength)
+	if wet:
+		var lit=sky(night,sunset,false,strength)
+		var tint=Climate.TINT[view.weather_kind]
+		ambient=lit*tint.lerp(Color(.86,.91,1.),night)
+		if extra and view.weather_kind==Climate.STORM:
+			var gleam=Climate.flash(clock)
+			stamp(AIR,Vector2.ZERO,span,Color(.62,.76,1.,gleam*.18))
+			ambient=ambient.lerp(Color(.89,.95,1.),gleam*.21)
+	if view.weather_kind==Climate.FOG:
+		var amount=Climate.fog_strength(view.weather_kind,s.time)
+		cloud_power*=1.-amount*.8
+		ambient=ambient.lerp(Color(.65,.74,.8),amount*.36*(1.-night))
 	# Reutiliza o fundo enquanto a cor quantizada do céu não muda.
 	var key=Color.from_rgba8(roundi(ambient.r*255),roundi(ambient.g*255),roundi(ambient.b*255),roundi(night*255))
 	if key!=base_key:
@@ -137,7 +150,7 @@ func begin(view,s):
 					base_cache.set_pixel(x,y,Color(ambient.r*light,ambient.g*light,ambient.b*light))
 	if cloud_power>0.:shade_ground(ambient,dims)
 	else:field.blit_rect(base_cache,Rect2i(Vector2i.ZERO,dims),Vector2i.ZERO)
-	veil.visible=night>.001 or sunset>.001 or wet or cloud_power>0.
+	veil.visible=view.weather_kind==Climate.FOG or night>.001 or sunset>.001 or wet or cloud_power>0.
 	if night>.001:stamp(AIR,Vector2.ZERO,span,Color(.067,.125,.365,.38*night))
 	if sunset>.001:stamp(AIR,Vector2.ZERO,span,Color(1.,.44,.085,.087*sunset))
 	if extra:shafts(view.p.zoneid,s.time)
