@@ -644,7 +644,7 @@ func title_menu():
 				for j in range(-3,4):rect(140-abs(j)*3,y-12+j*4,14-abs(j)*3,4,mint)
 			txt(178,y,["Jogar","Opções","Sair"][i],32,mint if i==g.selected else muted)
 			hit(112,y-42,370,58,i,"use")
-		txt(1232,682,"Plant & Hunt  •  0.5.4",16,muted,2)
+		txt(1232,682,"Plant & Hunt  •  0.5.5",16,muted,2)
 	else:
 		var page=g.screen
 		var header={"worlds":"Escolher mundo","people":"Personagem de J"+str(g.travelers.size()+1),"editor":"Criar personagem","new_world":"Criar mundo","controls":"Como jogar?","settings":"Opções"}[page]
@@ -1416,14 +1416,6 @@ const LOOKS=[
 	[0,2,1,1,1,6,0,0,0],[1,4,6,6,1,0,5,4,3],[0,0,3,2,4,6,3,0,1],
 	[1,2,9,0,2,4,1,1,0],[0,4,2,3,4,3,4,0,2],[1,1,4,4,0,2,5,0,3]]
 func stile(i):return LOOKS[i%12]
-func tiny(style,v,face,moving):
-	var a=0 if face.y>0 else 3 if face.y<0 else 1 if face.x<0 else 2
-	for n in 3:rect(v.x-z*(9-n),v.y+(n-1)*z,z*(18-2*n),z,Color("2d213b59"))
-	var f=int(g.clock*12)%8 if moving else 0
-	var parts=avatar.layers(style,a,f+8*int(Avatar.blink(g.clock)),false)
-	for group in ["feet","rear","cloth","cuffs","head"]:
-		for run in parts[group]:
-			rect(v.x+(run[0]-Avatar.CX)*z,v.y+(run[1]-Avatar.SOLE)*z,run[2]*z,z,run[3])
 func plate(v,msg,col):
 	var width=font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+18
 	rect(v.x-width/2,v.y-18,width,25,Color("142235df"))
@@ -1708,7 +1700,9 @@ func outside():
 			soil_art(point(Vector2(x-30,y-16)),obj[2]*64,128,64,32)
 			shadow(foot.x,foot.y,8,2)
 		elif obj[2] in [3,4,5]:shadow(foot.x,foot.y,7,1)
-		objects.append([y,x,"grove",obj[2]])
+		# O pé do desenho fica três pixels abaixo do centro da casa.
+		# Ordenar pela base lógica deixa o golpe lateral na frente do tronco.
+		objects.append([y-4,x,"grove",obj[2]])
 	t.climate.ground(self,m,weather_kind)
 	for i in 11:
 		if t.area(i)!=m:continue
@@ -1761,31 +1755,31 @@ func outside():
 			"tuft","spark","pollinator","songbird":
 				Breeze.small_life(self,pt,ob[2],i,season)
 			"grove":
+				pt.y+=4*z;y=pt.y
 				var fade=i<3 and abs(ob[1]-p.street.x)<25 and ob[0]>=p.street.y and ob[0]-p.street.y<66
 				var variant=grove_index(i,ob[1],ob[0])
 				var bend=0
 				if g.effects and (i<3 or i==6):
-					var pos=Vector2(ob[1],ob[0])
+					var pos=Vector2(ob[1],ob[0]+4)
 					bend=Breeze.bend_at(pos,g.clock,s.rain,i)
 					if i==6:bend=Breeze.swish(pos,m,g.party,bend)
 				var sy=season*64+(bend+3)*256
 				dst.draw_texture_rect_region(Breeze.POSES,Rect2(x-24*z,y-60*z,48*z,64*z),Rect2(variant*48,sy,48,64),Color(1,1,1,.33 if fade else 1.))
 				if g.capture:records.append(["G",x-24*z,y-60*z,variant*48,sy,int(fade),0,z])
-				if g.effects and i<3 and not fade:Breeze.shed(self,Vector2(ob[1],ob[0]),i,season)
+				if g.effects and i<3 and not fade:Breeze.shed(self,Vector2(ob[1],ob[0]+4),i,season)
 				if i>=9:street_signs.append(pt-Vector2(0,26*z))
 				if i==7 and lantern_amount>.01:sprite("glow",x,y-24*z,z*.85,Color(1.,.69,.29,.64*lantern_amount))
 			"house":building(pt,i)
 			"porch":porch(pt-Vector2(0,16*z),i)
-			"npc","guest":
-				var walk=ob[2]=="npc" and t.np[i].distance_to(g.pos(t.destination(i)))>2
-				tiny(stile(i),pt,Vector2.DOWN if not walk else g.pos(t.destination(i))-t.np[i],walk)
-				
+			"npc":
+				var gait=t.gait[i]
+				Port.Motion.travel(self,pt,stile(i),gait.face,gait.distance,gait.moving,i+2,gait.wave)
+			"guest":
+				Port.Motion.travel(self,pt,stile(i),Vector2.UP,0.,false,30+i)
 			"person":
 				var a=g.party[i]
-				var behind=a.dig>0 and a.reach.y<0
-				if behind:swing(a,pt)
-				tiny(a.look,pt,a.dir,a.moving)
-				if a.dig>0 and not behind:swing(a,pt)
+				if a.dig>0.:Port.Motion.work(self,pt,a)
+				else:Port.Motion.travel(self,pt,a.look,a.dir,a.stride,a.moving,a.id)
 			"hen":
 				rect(x-5*z,y-8*z,11*z,7*z,dark);rect(x-4*z,y-8*z,9*z,6*z,white)
 				rect(x+z,y-11*z,4*z,5*z,light_color());rect(x+z,y-12*z,3*z,2*z,pink);rect(x+5*z,y-9*z,2*z,z,gold);rect(x+3*z,y-10*z,z,z,dark)
@@ -1799,7 +1793,7 @@ func outdoor_labels():
 	var m=p.zoneid
 	Climate.fall(self,weather_kind,m)
 	for pt in street_signs:plate(pt,"← Fazenda" if m==0 else "Vila →",gold)
-	if p.menu or not m:return
+	if p.menu or p.dig>0. or not m:return
 	var at=point(g.pos(g.tile(p.street)+p.dir))
 	var needed=g.town.need(p)
 	if needed==-1:return
@@ -1899,38 +1893,6 @@ func tool_icon(slot):
 	if slot<5:return slot
 	if slot==Port.Kit.BASKET:return 5
 	return 6+g.town.season()*2+slot-Port.Kit.FIRST
-
-func swing(a,pt):
-	var t=clampf(1.-a.dig/Port.SWING,0.,1.)
-	var forward=Vector2(a.reach)
-	var side=-1 if forward.x<0 else 1
-	var tool=a.stroke
-	var phase=smoothstep(.15,.60,t)*(1.-smoothstep(.75,1.,t)*.6)
-	var f=clampi(roundi(phase*6+(1 if forward.y>0 else -2 if forward.y<0 else 0)),0,7)
-	var id=tool_icon(tool)
-	var hand=pt+Vector2(side*(5+phase*3),-11+phase*4+forward.y*6)*z
-	if tool>=4:hand+=Vector2(forward.x*2,forward.y*3)*z
-	var shoulder=Vector2(side*4,-11)
-	arm(pt,shoulder,(hand-pt)/z,Avatar.color(a.look,5),Avatar.color(a.look,1),side*1.5,false)
-	var flip=side<0
-	if tool==Port.Kit.CAN:flip=not flip
-	detail(hand.x-15*z,hand.y-15*z,f*30+240*int(id>=7),168+id%7*30,30,30,z,flip)
-	grip_px(pt,(hand-pt)/z,Avatar.color(a.look,1),false)
-	if not g.effects or t<.36:return
-	var landing=point(a.impact)
-	if tool==Port.Kit.CAN:landing.y-=3*z
-	for i in 8:
-		var u=clampf((t-.36)*2.-i*.047,0.,1.)
-		if u<=0. or u>=1.:continue
-		var off=Vector2((i*7%17-8)*u,2.-sin(PI*u)*(5+i%4))
-		var loc=landing+off.round()*z
-		var c=["e5a362","b3bac0","7ea741","b86837","75d7eb","f6d077","f6d077","ffd785"][tool]
-		if tool==Port.Kit.CAN:
-			loc=(hand+Vector2(side*6,0)*z).lerp(landing+Vector2(i%5-2,0)*z,u).round()
-			loc.x+=roundi(sin(u*PI)*2)*side*z
-			rect(loc.x-z,loc.y-z,3*z,4*z,Color("2e6498ae"))
-		rect(loc.x,loc.y,z,2*z,Color(c))
-		if i%2==0:rect(loc.x,loc.y,z,z,Color("ffefbc"))
 
 func field_clock():
 	var t=g.town;var s=t.s

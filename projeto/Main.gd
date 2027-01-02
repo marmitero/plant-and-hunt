@@ -1177,6 +1177,110 @@ func weather_checks(t,s,p,b):
 	p.zoneid=zone;b.zoneid=zone2;p.street=loc;b.street=loc2
 	clock=start;s.day=date0;s.rain=wet;effects=detail;weather.reset()
 
+func motion_checks(t,s,p,b):
+	var M=t.Motion
+	var up=M.sample(t.Kit.HOE,Vector2i.UP,M.CONTACT[t.Kit.HOE])
+	check((up.hand+up.axis*14).distance_to(Vector2(0,-16))<7.,"lâmina de costas alcança a parcela marcada")
+	var c=Vector2i(31,29)
+	var a=p.duplicate(true);var other=b.duplicate(true)
+	var before_seed=s.seed.duplicate()
+	var saved_effects=effects
+	var saved_day=s.day
+	var save_bag=s.bag[0];var collected=s.harvest
+	var facts=s.facts.duplicate(true)
+	var ok=true
+	for j in 8:
+		var face=Vector2i(Vector2.from_angle(j*PI*.25).round())
+		for tool in 8:
+			for moment in [0.,.28,M.CONTACT[tool],.77,1.]:
+				var pose=M.sample(tool,face,moment)
+				ok=ok and pose.angle in range(48) and pose.axis.is_normalized() and pose.hand.is_finite()
+	check(ok and M.ART.get_size()==Vector2(2304,672),"oito direções e 48 orientações para os 14 desenhos do cinto")
+	for tool in 8:
+		var left=M.sample(tool,Vector2i.LEFT,M.CONTACT[tool])
+		var right=M.sample(tool,Vector2i.RIGHT,M.CONTACT[tool])
+		check(left.hand==right.hand*Vector2(-1,1) and left.axis==right.axis*Vector2(-1,1),"punho espelhado • "+t.tool_name(tool))
+	for actor in [a,other]:
+		actor.zoneid=1;actor.menu=0;actor.fade=0.;actor.dig=0.
+		actor.dir=Vector2i.RIGHT if actor.id==0 else Vector2i.LEFT
+		actor.street=pos(c-actor.dir);actor.tool=t.Kit.HOE
+	t.work(a);t.advance_work(a,.18)
+	check(a.dig>0. and not s.tilled.has(c),"preparação ainda não modifica o solo")
+	a.tool=t.Kit.AXE;t.advance_work(a,.1)
+	check(a.landed and a.stroke==t.Kit.HOE and s.tilled.has(c),"trocar de ferramenta preserva o golpe iniciado")
+	t.advance_work(a,1.)
+	a.tool=t.Kit.FIRST;other.tool=t.Kit.SECOND
+	t.work(a);t.work(other);t.advance_work(other,.3);t.advance_work(a,.3)
+	check(s.soil[c][0]==1 and s.seed==[before_seed[0],before_seed[1]-1] and not a.landed,"plantio simultâneo gasta apenas o pacote que chegou primeiro")
+	t.advance_work(other,1.);t.advance_work(a,1.)
+	check(s.seed[1]==before_seed[1]-1,"quadro longo não reaplica o plantio")
+	s.soil[c][1]=t.DAYS[1]
+	effects=false
+	a.tool=t.Kit.BASKET;other.tool=t.Kit.BASKET
+	t.work(a);t.work(other);t.advance_work(a,1.);t.advance_work(other,1.)
+	check(s.harvest==collected+1 and s.bag[0]==save_bag+2 and a.landed and not other.landed,"uma só colheita mesmo em dupla sem efeitos")
+	a.tool=t.Kit.FIRST;t.work(a);s.day+=1;t.advance_work(a,1.)
+	check(not s.soil.has(c) and s.seed[0]==before_seed[0],"virada do dia cancela plantio pendente")
+	s.day=saved_day
+	t.work(a);t.cross(a);t.advance_work(a,1.)
+	check(not s.soil.has(c) and a.dig==0.,"transição cancela o gesto anterior")
+	effects=saved_effects;s.tilled.erase(c);s.soil.erase(c)
+	s.seed=before_seed;s.facts=facts;s.harvest=collected;s.bag[0]=save_bag
+	var dst=t.np[0];var home=t.npm[0]
+	var old_pose=t.gait[0].duplicate()
+	var old_plan=t.plans[0];var old_dest=t.dests[0]
+	t.dests[0]=t.destination(0);t.plans[0]=[Vector2i(32,29)]
+	t.np[0]=pos(c);t.npm[0]=1
+	var prev=t.gait[0].distance
+	t.navigate(0,.1)
+	check(is_equal_approx(t.gait[0].distance,prev+4.5) and t.gait[0].face.x>0. and t.gait[0].face.y==0.,"passos do morador seguem o trecho atual da rota")
+	t.plans[0]=[];t.navigate(0,.1)
+	check(not t.gait[0].moving,"morador parado não caminha no lugar")
+	t.gait[0]=old_pose;t.np[0]=dst;t.npm[0]=home;t.dests[0]=old_dest;t.plans[0]=old_plan;t.greeting.clear()
+
+# Registro em câmera lenta para conferir o instante de contato.
+func motion_reel(t,s,p):
+	var old_zoom=scale_px;var start=clock
+	var cleared=s.cleared;var soil=s.soil;var tilled=s.tilled
+	s.cleared={};s.soil={};s.tilled={}
+	s.day=5;s.time=750.;s.rain=false;s.seed=[5,4]
+	scale_px=3;p.dig=0.;p.fade=0.;p.menu=0;p.nt=0.
+	for shot in 9:
+		var slot55=[-1,0,1,2,3,5,4,6,7][shot]
+		var target=[Vector2i(28,31),Vector2i(38,27),Vector2i(28,24),Vector2i(29,35),Vector2i(31,29),Vector2i(31,29),Vector2i(31,29),Vector2i(31,29),Vector2i(31,29)][shot]
+		var heading=Vector2i.RIGHT if shot not in [5,7] else Vector2i.LEFT
+		p.zoneid=int(shot!=0);p.street=pos(target-heading);p.dir=heading;p.tool=maxi(0,slot55)
+		p.moving=false;p.stride=0.;p.dig=0.;p.nt=0.
+		t.breeze.debris.clear();t.breeze.flights.clear();t.greeting.clear()
+		if shot==0:
+			for j in 12:
+				t.npm[j]=t.area(t.post(j));t.np[j]=pos(t.destination(j));t.gait[j].moving=false
+			t.np[0]=pos(Vector2i(33,30));t.npm[0]=0
+		if shot==7:s.soil.erase(target)
+		if shot==8:s.soil[target][1]=t.DAYS[s.soil[target][0]]
+		for tick in 36:
+			var f=shot*36+tick
+			clock=start+f/24.
+			if shot==0:
+				p.stride=mini(29,tick)*3.;p.moving=tick<29;p.street=pos(target-heading)+Vector2(p.stride,0)
+				t.gait[0].wave=clampf((tick-15)/21.,0.,1.)
+			else:
+				if tick==6:command(-1,"light")
+				if tick>6:t.advance_work(p,t.Motion.DURATION[slot55]/21.)
+			await frame("gesto%03d"%f)
+		if shot>0:check(p.landed,"demonstração de "+t.tool_name(slot55))
+	p.street=pos(Vector2i(32,29));p.tool=t.Kit.HOE
+	for j in 8:
+		p.dir=Vector2i(Vector2.from_angle(j*PI/4.).round())
+		s.tilled={};s.soil={};p.dig=0.
+		t.work(p)
+		for k in 2:
+			t.advance_work(p,.15)
+			await frame("rumo%d%d"%[j,k])
+		check(p.landed and s.tilled.has(tile(p.street)+p.dir),"contato da enxada na direção "+str(j))
+	s.cleared=cleared;s.tilled=tilled;s.soil=soil;scale_px=old_zoom;clock=start
+	p.moving=false;p.dig=0.;p.dir=Vector2i.DOWN
+
 func surface_tests():
 	devices=[-1,7];catalog={"format":12,"people":[],"worlds":[]}
 	slot=create_world("Porto",0,66321)
@@ -1244,24 +1348,29 @@ func surface_tests():
 	press(7,JOY_BUTTON_A)
 	check(not s.tilled.has(target),"A nunca ara a terra")
 	t.close(b);press(7,JOY_BUTTON_X)
+	for step_idx in 8:t.step(b,7,.0425)
 	check(s.tilled.has(target) and t.need(b)==t.Kit.FIRST,"enxada pelo controle")
 	await frame("dupla")
 	breeze_checks(t,s,p,b)
 	weather_checks(t,s,p,b)
 	await test_outside_light(s)
+	motion_checks(t,s,p,b)
 	b.dig=0.;press(7,JOY_BUTTON_X)
 	check(not s.soil.has(target) and s.seed[0]==5,"repetir enxada não planta")
 	for i in 2:press(7,JOY_BUTTON_RIGHT_SHOULDER)
 	check(b.tool==t.Kit.FIRST and p.tool==t.Kit.HOE,"cinto individual via RB")
 	press(7,JOY_BUTTON_X)
+	t.advance_work(b,.34)
 	check(s.soil.has(target) and s.seed[0]==4,"plantar com o controle")
 	b.dig=0.;press(7,JOY_BUTTON_X)
 	check(s.seed[0]==4 and not s.soil[target][2],"pacote não rega nem gasta sementes em dobro")
 	press(7,JOY_BUTTON_LEFT_SHOULDER);press(7,JOY_BUTTON_X)
+	t.advance_work(b,.34)
 	check(s.soil[target][2],"regar com o controle")
 	b.dig=0.;s.soil[target][1]=t.DAYS[0];press(7,JOY_BUTTON_X)
 	check(s.soil.has(target),"regador não colhe plantas maduras")
 	t.select_tool(b,t.Kit.BASKET);press(7,JOY_BUTTON_X)
+	t.advance_work(b,.34)
 	check(not s.soil.has(target) and s.harvest==1 and s.bag[0]==2,"só a cesta colhe o cultivo maduro")
 	b.dig=0.;s.seed[0]+=1;s.bag[0]=0;s.harvest=0
 	var key=InputEventKey.new();key.keycode=KEY_7;key.pressed=true;_input(key)
@@ -1278,6 +1387,7 @@ func surface_tests():
 	command(-1,"use");t.close(p)
 	check(not s.soil.has(target),"E não planta na parcela arada")
 	key.keycode=KEY_7;_input(key);key.keycode=KEY_F;_input(key)
+	t.advance_work(p,.34)
 	check(s.soil[target][0]==1 and s.seed[1]==3,"F planta a segunda variedade")
 	b.dig=0.;command(7,"hit")
 	check(s.soil.has(target) and s.harvest==0,"cesta preserva a muda de outro jogador")
@@ -1290,6 +1400,7 @@ func surface_tests():
 	click.position=panels[0].point(pos(target+Vector2i.UP));_input(click)
 	check(not s.soil.has(target) and s.seed[1]==last_seed,"clique distante não afeta a casa à frente")
 	click.position=panels[0].point(pos(target));_input(click)
+	t.advance_work(p,.34)
 	check(s.soil.has(target) and s.seed[1]==last_seed-1,"clique adjacente usa a ferramenta")
 	s.soil.erase(target);s.seed[1]=last_seed;p.dig=0.
 	t.run_job(0);t.run_job(1)
@@ -1311,6 +1422,7 @@ func surface_tests():
 		t.select_tool(b,t.Kit.HOE);command(7,"use");t.close(b);command(7,"hit")
 		check(t.blocked(pt,1) and not s.cleared.has(pt) and s.bag[5]==wood,"ferramenta errada preserva obstáculo "+str(kind))
 		t.select_tool(b,correct);command(7,"hit")
+		t.advance_work(b,.34)
 		check(not t.blocked(pt,1) and not t.paths[1].is_point_solid(pt),"limpeza com a ferramenta certa "+str(kind))
 		if kind in [0,1,2,6]:check(t.breeze.debris.back()[0]==pos(pt),"partículas da limpeza "+str(kind))
 		if correct==1:check(quantity(b,"rock")==rock+1,"picareta concede pedra")
@@ -1345,7 +1457,7 @@ func surface_tests():
 	t.close(p)
 	axis_input(7,0,1.);var old_b=b.street;var old_p=p.street
 	play_tick(.045);axis_input(7,0,0.)
-	check(b.street.x>old_b.x and old_p==p.street,"controle move somente J2 na rua")
+	check(b.stride>0. and b.street.x>old_b.x and old_p==p.street,"controle move somente J2 na rua")
 	for i in 9:
 		var q=Vector2i(25+i,27)
 		s.tilled[q]=true;t.plot(q,t.Kit.FIRST+i%2);t.plot(q,t.Kit.CAN)
@@ -1487,7 +1599,7 @@ func surface_tests():
 					p.moving=shot==4 and tick>=6 and tick<38
 					p.dir=Vector2i.RIGHT if p.moving else Vector2i.DOWN
 					p.street=pos(origin)
-					if shot==4:p.street.x+=4*clampi(tick-6,0,32)
+					if shot==4:p.stride=4*clampi(tick-6,0,32);p.street.x+=p.stride
 					await frame("tempo%03d"%(shot*54+tick))
 			var history=s.log;s.log=[]
 			t.show(p,"log");await frame("gazeta54");t.close(p);s.log=history
@@ -1510,7 +1622,7 @@ func surface_tests():
 					p.moving=tick>=9 and tick<34 and shot<2
 					var direction=1 if shot==0 else -1
 					p.dir=Vector2i(direction,0) if p.moving else Vector2i.DOWN
-					if shot<2:p.street.x+=clampi(tick-9,0,24)*4*direction
+					if shot<2:p.stride=clampi(tick-9,0,24)*4;p.street.x+=p.stride*direction
 					await frame("vento%03d"%f)
 			p.moving=false;clock=start;scale_px=old_zoom;s.day=1;s.time=1030.;p.street=pos(t.ST[6]+Vector2i(0,3))
 			t.breeze.flights.clear()
@@ -1561,7 +1673,7 @@ func surface_tests():
 		p.dig=0.;p.dir=Vector2i.RIGHT
 		var spot=tile(p.street)+p.dir
 		s.tilled[spot]=true;s.soil[spot]=[0,1,false];p.nt=0.
-		t.work(p);p.dig=.16;await frame("regador");p.dig=0.;p.dir=Vector2i.DOWN
+		t.work(p);t.advance_work(p,.44);await frame("regador");p.dig=0.;p.dir=Vector2i.DOWN
 		if "--kit-demo" in OS.get_cmdline_user_args():
 			p.dir=Vector2i.RIGHT
 			s.tilled.erase(spot);s.soil.erase(spot)
@@ -1574,6 +1686,7 @@ func surface_tests():
 				t.step(p,-1,1./18.)
 				s.time+=1./6.
 			p.dir=Vector2i.DOWN
+		if "--gestos" in OS.get_cmdline_user_args():await motion_reel(t,s,p)
 		s.rain=true;await frame("chuva");s.rain=false;s.day=59
 		for plant in s.soil.values():plant[0]+=4
 		t.show(p,"chapter");await frame("capitulo")

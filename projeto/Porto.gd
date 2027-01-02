@@ -25,7 +25,10 @@ const CROP=["Ervilha","Rabanete","Melão","Tomate","Abóbora","Batata","Couve","
 enum Kit { AXE, PICK, SICKLE, HOE, CAN, FIRST, SECOND, BASKET }
 const TOOLS=["Machado","Picareta","Foice","Enxada","Regador","Sementes","Sementes","Cesta"]
 const CLEAR_TOOL=[Kit.AXE,Kit.AXE,Kit.AXE,Kit.PICK,Kit.AXE,Kit.AXE,Kit.SICKLE]
-const SWING=.35
+const Motion=preload("res://Movimento.gd")
+var gait=[]
+var greeting={}
+
 const DAYS=[2,3,5,3,4,3,3,4]
 const JOB=["Canteiros","Regar","Colher","Forja","Servir","Cozinha","Limpeza","Galpão"]
 const COSTS=[8,5,7,12,11,9,6,4]
@@ -51,6 +54,7 @@ func begin(game,loaded):
 	if s.is_empty():
 		s={"up":not g.test or "--porto" in OS.get_cmdline_user_args(),"own":false,"day":1,"time":540.,"cash":300,"bag":[0,0,0,0,0,3,0,0],"display":[0,0,0,0],"seed":[5,4],"soil":{},"hens":0,"fed":false,"eggs":0,"pop":8,"side":0,"promo":1,"ads":0,"staff":[],"on":[],"shops":[false,false,false,false],"prices":[1,1,1,1],"opened":[false,false,false,false],"queues":[[],[],[],[]],"dirty":0,"friends":{},"pairs":{},"dates":{},"talk":{},"gifts":{},"fav":[],"log":[],"step":0,"votes":[],"facts":{},"days":{},"sales":0,"harvest":0,"tips":0,"met":{},"rain":false,"results":[],"paper":"Os dois armazéns disputam o primeiro freguês.","end":-1,"income":0,"used":{},"born":{}}
 	if s.has("state"):g.rng.state=s.state
+	gait.clear();greeting.clear()
 	np=[];passage={};beds={};vote={};current={};last_save=0.
 	if not s.has("tilled"):
 		s.tilled={};s.cleared={}
@@ -71,12 +75,14 @@ func begin(game,loaded):
 	for i in 12:
 		npm.append(area(post(i)));plans.append([]);dests.append(destination(i))
 		np.append(g.pos(dests[i]))
+		gait.append({"distance":float(i*7%32),"face":Vector2.DOWN,"moving":false,"wave":0.})
 	for p in g.party:
 		var id=str(p.uid)
 		p.zoneid=s.get("area"+id,0)
 		p.street=s.get("loc"+id,g.pos(ST[0]+Vector2i(p.id*2,4)))
 		if not s.has("area"+id) or blocked(g.tile(p.street),p.zoneid):
 			p.zoneid=0;p.street=g.pos(ST[0]+Vector2i(p.id*2,4))
+		p.stride=0.;p.moving=false;p.landed=false;p.fruit=0;p.packet=0;p.action_day=0
 		p.fade=0.;p.dig=0.;p.route=6 if s.own and not p.zoneid else 0
 		p.dir=Vector2i.UP;p.menu=0;p.place=-1;p.pageid="";p.cursor=0;p.tool=clampi(int(s.get("kit"+id,Kit.HOE)),0,TOOLS.size()-1);p.stroke=p.tool;p.reach=Vector2i.UP;p.impact=Vector2.ZERO;p.nt=0.;p.walk=0.
 		if not s.own and s.up:show(p,"paper")
@@ -128,6 +134,13 @@ func destination(i):
 	if blocked(spot,area(site)):spot=ST[site]+Vector2i(0,2)
 	return spot
 func navigate(i,dt):
+	var gait_i=gait[i]
+	gait_i.moving=false;gait_i.wave=0.
+	if s.up:
+		for actor in g.party:
+			if actor.menu and actor.pageid in ["npc","gift","favor"] and actor.place==i and actor.zoneid==npm[i]:
+				gait_i.face=actor.street-np[i]
+				return
 	var dest=destination(i)
 	var m=area(post(i))
 	if dests[i]!=dest:
@@ -136,10 +149,27 @@ func navigate(i,dt):
 		if npm[i]!=m:
 			here=GATE[m];np[i]=g.pos(here);npm[i]=m
 		plans[i]=paths[m].get_id_path(here,dest)
+	var old=np[i]
 	if plans[i]:
 		var to=g.pos(plans[i][0])
 		np[i]=np[i].move_toward(to,dt*45.)
 		if np[i]==to:plans[i].pop_front()
+	var change=np[i]-old
+	if change.length_squared()>.0001:
+		gait_i.distance=fposmod(gait_i.distance+change.length(),32.)
+		gait_i.face=change;gait_i.moving=true
+		return
+	gait_i.face=Vector2.DOWN
+	if not s.up or not g.effects:return
+	# Uma saudação ao cruzar a rua. A proximidade dos dois jogadores conta uma vez.
+	var nearest=INF
+	for a in g.party:
+		if a.zoneid==npm[i]:nearest=minf(nearest,np[i].distance_to(a.street))
+	if nearest>76.:greeting.erase(i)
+	elif nearest<53. and not greeting.has(i):greeting[i]=g.clock
+	if greeting.has(i):
+		var elapsed=g.clock-greeting[i]
+		if elapsed>0. and elapsed<.96:gait_i.wave=elapsed/.96
 func social():
 	for i in 12:
 		for j in range(i+1,12):
@@ -387,12 +417,14 @@ func select_tool(p,slot):
 # O mesmo resultado alimenta a dica e a execução. A consulta nunca altera o solo.
 func need(p):
 	if not p.zoneid or not s.own:return -1
-	var q=g.tile(p.street)+p.dir
+	return action_at(g.tile(p.street)+p.dir,p.tool)
+
+func action_at(q,tool):
 	var terrain=ground(q,1)
 	if terrain=="b":return CLEAR_TOOL[shrub[q]]
 	if terrain!=".":return -1
 	if not s.tilled.has(q):return Kit.HOE
-	if not s.soil.has(q):return Kit.FIRST if p.tool!=Kit.SECOND else Kit.SECOND
+	if not s.soil.has(q):return Kit.FIRST if tool!=Kit.SECOND else Kit.SECOND
 	var a=s.soil[q]
 	if a[1]>=DAYS[a[0]]:return Kit.BASKET
 	return -2 if a[2] else Kit.CAN
@@ -407,6 +439,25 @@ func work(p):
 	if p.tool!=action:
 		g.note(p,"Escolha um pacote de sementes." if action==Kit.FIRST else "Use "+tool_name(action).to_lower()+" aqui.",1.4)
 		return
+	if action in [Kit.FIRST,Kit.SECOND] and s.seed[action-Kit.FIRST]<=0:
+		g.note(p,"Sem sementes de "+tool_name(action).to_lower()+".",1.4)
+		return
+	p.stroke=action;p.reach=p.dir;p.impact=g.pos(q);p.dig=Motion.DURATION[action]
+	p.moving=false;p.landed=false;p.action_day=s.day
+	p.packet=action if action<5 else 5 if action==Kit.BASKET else 6+season()*2+action-Kit.FIRST
+	p.fruit=s.soil[q][0] if action==Kit.BASKET else 0
+
+# As duas câmeras apenas desenham. A simulação decide uma única vez no impacto.
+func advance_work(p,dt):
+	if p.dig<=0.:return
+	var action=p.stroke
+	var contact=Motion.DURATION[action]*(1.-Motion.CONTACT[action])
+	var old=p.dig
+	p.dig=maxf(0.,old-dt)
+	if old<=contact or p.dig>contact:return
+	var q=g.tile(p.impact)
+	if not s.up or not p.zoneid or s.day!=p.action_day or g.tile(p.street)+p.reach!=q or action_at(q,action)!=action:
+		p.dig=0.;return
 	if action<=Kit.SICKLE:
 		var k=shrub[q]
 		s.cleared[q]=true
@@ -430,10 +481,13 @@ func work(p):
 			return
 		p.nt=0.
 		if action==Kit.BASKET:g.note(p,"Cestas +"+str(s.bag[0]-count),1.3)
-	p.stroke=action;p.reach=p.dir;p.impact=g.pos(q);p.dig=SWING
+	p.landed=true
 	g.sound([0,1,4,0,7,7,7,3][action])
 
 func show(p,page,id=-1):
+	p.moving=false
+	if page in ["npc","favor","gift"] and id>=0 and npm[id]==p.zoneid:
+		gait[id].face=p.street-np[id];gait[id].moving=false;gait[id].wave=0.
 	p.menu=90;p.pageid=page;p.place=id;p.cursor=0
 func close(p):
 	vote.erase(p.id)
@@ -460,7 +514,7 @@ func travel(p):
 	g.sound(3)
 	g.save_game()
 func step(p,dev,dt):
-	p.nt-=dt;p.dig=maxf(0.,p.dig-dt)
+	p.nt-=dt;advance_work(p,dt)
 	if p.fade>0.:
 		var old=p.fade
 		p.fade=maxf(0.,old-dt)
@@ -472,17 +526,22 @@ func step(p,dev,dt):
 			var guide="LB/RB   Escolher     X   Usar" if dev>=0 else "1–8 ou Q/R   Escolher     F   Usar"
 			g.note(p,"Volta do Rio   ·   "+guide if p.zoneid else "Porto de Cima",4)
 		return
-	if p.menu or p.dig>SWING*.32:
+	if p.menu or p.dig>Motion.DURATION[p.stroke]*.18:
 		p.moving=false;return
 	var v=g.stick(dev,0) if dev>=0 else Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 	if dev<0:v=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized()
 	p.moving=v.length()>.15
 	if p.moving:
-		p.walk+=dt
+		var start=p.street
 		p.dir=Vector2i(Vector2.from_angle(round(v.angle()/(PI/4))*PI/4).round())
 		for delta in [Vector2(v.x,0),Vector2(0,v.y)]:
 			var dest=p.street+delta*dt*86
 			if not blocked(g.tile(dest),p.zoneid):p.street=dest
+		var walked=start.distance_to(p.street)
+		p.moving=walked>.001
+		if p.moving:
+			p.dig=0.
+			p.stride=fposmod(p.stride+walked,32.)
 		var offset=g.tile(p.street)-GATE[p.zoneid]
 		if offset.x==0 and abs(offset.y)<=1:cross(p)
 	remember(p)

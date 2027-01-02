@@ -1,5 +1,12 @@
 # Histórico de Plant & Hunt
 
+## 0.5.5 · Aprovada em 01/01/2027
+
+- **Personagens** · Passos conforme a distância percorrida, respiração e piscadas individuais. Moradores acenam e se viram para conversar.
+- **Ferramentas** · Movimentos próprios para cortar, quebrar pedras, ceifar, arar, regar, semear e colher. O som e as mudanças no terreno acompanham o contato. [Galeria](guia/porto/Plant-and-Hunt-0.5.5-Gestos.png) · [Vídeo em câmera lenta](guia/porto/Plant-and-Hunt-0.5.5-Gestos.mp4)
+- **Cooperativo** · A validação do alvo no instante do contato evita gastar duas sementes ou receber duas colheitas pela mesma ação.
+- **Validação** · O projeto e os dados exportados passaram por 337 verificações do Lume e 286 de Porto de Cima por pacote no Godot 4.8 sem janela. As prévias usam os registros de desenho do jogo. O executável não foi testado diretamente no Windows.
+
 ## 0.5.4 · Aprovada em 31/12/2026
 
 - **Clima e plantio** · A Gazeta mostra o tempo atual e a previsão de amanhã. Garoa, chuva, temporal e neve regam as plantações. A neblina se dissipa ao longo da manhã.

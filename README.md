@@ -1,8 +1,8 @@
 # Plant & Hunt · Porto de Cima
 
-**0.5.4 aprovada** · Windows x64 · Godot 4.8 · Português brasileiro · Solo ou dois jogadores locais
+**0.5.5 aprovada** · Windows x64 · Godot 4.8 · Português brasileiro · Solo ou dois jogadores locais
 
-[**Baixar o jogo para Windows**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.4.zip)　·　[**Baixar o projeto Godot**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.4.zip)　·　[Primeiros passos](jogo/LEIA-ME.txt)　·　[Histórico de versões](CHANGELOG.md)
+[**Baixar o jogo para Windows**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.5.zip)　·　[**Baixar o projeto Godot**](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.5.zip)　·　[Primeiros passos](jogo/LEIA-ME.txt)　·　[Histórico de versões](CHANGELOG.md)
 
 ![A fazenda Volta do Rio ao meio-dia, com o relógio e o cinto de ferramentas](guia/porto/Plant-and-Hunt-0.5.1d-HUD.png)
 
@@ -10,7 +10,25 @@ Um anúncio no jornal promete uma fazenda por 240 coroas. No cartório, Benta en
 
 Em **Porto de Cima**, você decide quanto tempo dedicar à investigação. Há **32 episódios em oito atos**, quatro desfechos e uma vila inteira com quem negociar. Abaixo da fazenda, o portal leva às nove regiões do Lume.
 
-[Clima](#clima) · [Primeiro dia](#primeiro-dia) · [Ferramentas](#ferramentas) · [Cooperativo](#dupla) · [Guia do Lume](#indice) · [Bestiário](#bestiario) · [Projeto e salvamentos](#projeto)
+[Animações](#gestos) · [Clima](#clima) · [Primeiro dia](#primeiro-dia) · [Ferramentas](#ferramentas) · [Cooperativo](#dupla) · [Guia do Lume](#indice) · [Bestiário](#bestiario) · [Projeto e salvamentos](#projeto)
+
+<a id="gestos"></a>
+
+## 0.5.5 · Animações dos personagens e ferramentas
+
+Ao cruzar a praça, repare nos moradores. Os passos acompanham a distância percorrida e cada pessoa pisca e respira em seu próprio ritmo. Quem está parado pode acenar quando você se aproxima e se virar para conversar.
+
+Na fazenda, a picareta sobe acima da cabeça, a foice passa rente ao mato e a enxada puxa a terra. O regador se inclina para molhar a muda. O som e a mudança no terreno acompanham o momento em que a ferramenta atinge o alvo.
+
+![Caminhada e aceno na vila, corte de madeira, mineração, capina, preparo da terra, plantio, rega e colheita](guia/porto/Plant-and-Hunt-0.5.5-Gestos.png)
+
+[Ver os gestos em câmera lenta · 13,5 segundos](guia/porto/Plant-and-Hunt-0.5.5-Gestos.mp4)
+
+- **Controles** · Use **F / X** para trabalhar na casa à frente ou clique em uma casa vizinha. Se mudar de ferramenta durante o gesto, a troca vale para a próxima ação.
+- **Em dupla** · Se os dois tentarem plantar ou colher no mesmo canteiro, só a primeira ação válida consome sementes ou entrega a colheita.
+- **Efeitos de tela** · Desative a opção para reduzir partículas, rastros e acenos. Os gestos das ferramentas continuam visíveis.
+
+A próxima etapa planejada é a **0.6.0 · Interiores acessíveis das construções**.
 
 <a id="clima"></a>
 
@@ -55,7 +73,7 @@ Na 0.5.2a, as bordas dos personagens, NPCs e construções acompanham as cores d
 
 ## Seu primeiro dia
 
-1. Extraia o [ZIP de Windows](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.4.zip) inteiro em uma pasta nova e abra **jogar.bat**. Mantenha as pastas `motor` e `dados` juntas. O atalho prepara o jogo offline na primeira execução.
+1. Extraia o [ZIP de Windows](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.5.zip) inteiro em uma pasta nova e abra **jogar.bat**. Mantenha as pastas `motor` e `dados` juntas. O atalho prepara o jogo offline na primeira execução.
 2. Escolha solo ou dupla e um perfil por pessoa. No anúncio, vá ao balcão de Benta. A compra deixa **60 coroas** para começar.
 3. Abra o caderno com **Tab / Y** e procure Nilo. Para ir direto à fazenda, siga a estrada a oeste da vila. **M / View** abre o mapa e permite marcar o destino.
 4. Prepare a terra com a enxada, troque para as sementes e termine com o regador. Guarde seis madeiras e 20 coroas para construir sua primeira banca.
@@ -825,9 +843,9 @@ A esquiva concede 0,31 segundo de invulnerabilidade e recarrega em 1,23 segundo.
 
 ### Abrir no Godot 4.8
 
-[Baixe o projeto editável](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.4.zip), extraia o ZIP e importe **project.godot** no editor. Se você clonou a branch principal, abra [projeto/project.godot](projeto/project.godot). Use **F5** para jogar. Para exportar, instale os modelos de exportação do Godot 4.8 e escolha uma pasta de saída para o perfil Windows. Mantenha `Plant-and-Hunt.exe` e `Plant-and-Hunt.pck` juntos.
+[Baixe o projeto editável](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/godot-0.5.5.zip), extraia o ZIP e importe **project.godot** no editor. Se você clonou a branch principal, abra [projeto/project.godot](projeto/project.godot). Use **F5** para jogar. Para exportar, instale os modelos de exportação do Godot 4.8 e escolha uma pasta de saída para o perfil Windows. Mantenha `Plant-and-Hunt.exe` e `Plant-and-Hunt.pck` juntos.
 
-A 0.5.4 passou pelas mesmas 604 verificações no projeto e nos dados exportados, com 337 do Lume e 267 de Porto de Cima. Veja o [registro da versão](CHANGELOG.md).
+A 0.5.5 passou pelas mesmas 623 verificações no projeto e nos dados exportados, com 337 do Lume e 286 de Porto de Cima. Veja o [registro da versão](CHANGELOG.md).
 
 Na pasta que contém `project.godot`, com o comando `godot` disponível no PATH, rode os testes de integração.
 
@@ -845,4 +863,4 @@ As figuras usam os sprites e as camadas do jogo. Os retratos animados percorrem 
 
 Arte e conteúdo de **Lume das Marés** · Música original gerada com Sound · Efeitos sintetizados · Tipografia [DejaVu](projeto/Fonte.txt) · [Godot Engine](projeto/Godot.txt) e [bibliotecas](projeto/Godot-Bibliotecas.txt).
 
-[Voltar ao guia](#indice)　·　[Baixar o jogo](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.4.zip)
+[Voltar ao guia](#indice)　·　[Baixar o jogo](https://github.com/marmitero/plant-and-hunt/archive/refs/heads/windows-0.5.5.zip)
