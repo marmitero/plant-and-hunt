@@ -287,10 +287,32 @@ func finish(outline=true,cuff_limit=0):
 				if last!=null:runs.append([start,y,x-start,last])
 				last=c;start=x
 	return runs
+# O ciclo da superfície mantém uma sola apoiada durante a passagem da outra.
+# Usado separadamente das poses do Lume para preservar o combate e os retratos.
+func street_feet(a,d,step):
+	var code="passo/%s/%d/%d"%[str(a),d,step]
+	if cache.has(code):return cache[code]
+	if cache.size()>=384:cache.clear()
+	palette(a);flip=d==1;blank()
+	if d in [1,2]:
+		var stride=[0,3,4,2,0,-3,-4,-2,4][step]
+		var rear=[0,0,0,1,2,1,0,0,0][step]
+		var near=[0,1,2,1,0,0,0,0,0][step]
+		boot(CX+1-stride,25-rear,true,false,true)
+		boot(CX-1+stride,26-near,true,false,false)
+	else:
+		for side in [-1,1]:
+			var phase=(step+(4 if side==1 else 0))%8
+			var lift=[0,0,0,0,0,1,2,1][phase] if step!=8 else 0
+			boot(CX+side*(4 if step==8 else 3),26-lift,false,d==3,false)
+	var result=finish()
+	cache[code]=result
+	return result
+
 func layers(a,d,f,armor=false):
 	var code=str(a)+"/"+str(d)+"/"+str(f)+"/"+str(armor)
 	if cache.has(code):return cache[code]
-	if cache.size()>=144:cache.clear()
+	if cache.size()>=384:cache.clear()
 	palette(a);flip=d==1;helmet=a[2]==5
 	blank();legs(a,d,f);var feet=finish()
 	blank()

@@ -1,6 +1,34 @@
-# Plant & Hunt • Porto de Cima 0.5.4
+# Plant & Hunt • Porto de Cima 0.5.5
 
 Leia [Primeiros passos](Primeiros-passos.txt). O protótipo parte do Lume 1.6. Porto.gd simula a vila e Chronicle.gd guarda o roteiro. View.gd desenha a superfície com arte/porto.png. O gerador opcional tools/porto.js usa Node e @napi-rs/canvas. Testes da vila com godot --headless -- --test --porto e da caverna com godot --headless -- --test. Os testes de finais aceleram o calendário e injetam recursos.
+
+## 0.5.5 • Animações dos personagens e ferramentas
+
+Caminhe pela praça e observe os braços, as botas e a respiração dos moradores. Quem está parado pode acenar quando você se aproxima e se vira para você durante uma conversa. A cadência dos passos acompanha a distância percorrida. Ao encontrar um obstáculo, os pés param. Essas mudanças se aplicam à superfície. O combate e as poses do Lume permanecem como na versão anterior.
+
+Na fazenda, mire na casa vizinha com o mouse ou caminhe na direção desejada e use **F / X**. O contorno da casa se apaga durante o gesto. O som e o efeito no mundo acontecem quando a ferramenta alcança o alvo.
+
+| Ferramenta | Gesto |
+| --- | --- |
+| Machado | As duas mãos levantam o cabo e o corpo acompanha a lâmina até o tronco. |
+| Picareta | Elevação acima da cabeça, impacto na pedra e pequeno recuo. |
+| Foice | Varredura curta, rente ao mato. |
+| Enxada | O corpo se inclina e puxa a terra depois do contato. |
+| Regador | O recipiente inclina e a água sai do bico. |
+| Sementes | A mão vira o pacote da espécie selecionada e espalha os grãos. |
+| Cesta | O personagem se agacha e recolhe a colheita. |
+
+Mudar a seleção durante a preparação deixa a nova ferramenta pronta para a ação seguinte. Se duas pessoas tentarem semear ou colher no mesmo canteiro, só a primeira ação válida consome sementes ou entrega a colheita. Desativar **Efeitos de tela** remove partículas, rastros e acenos. O movimento das ferramentas continua visível.
+
+### Desenvolvimento e próximos passos
+
+- **0.5.4** · Clima, chuva e efeitos sazonais. Aprovada.
+- **0.5.5** · Animações dos personagens e ferramentas. Aprovada em 01/01/2027.
+- **0.6.0** · Interiores acessíveis das construções. Planejada.
+
+`Movimento.gd` define os gestos e o instante de contato. `Porto.gd` valida o alvo uma segunda vez antes de aplicar a ação. A arte das 48 orientações de cada um dos 14 desenhos do cinto já está incluída. Para regenerá-la a partir de `arte/cinto.png`, rode `node tools/gestos.js` e depois `godot --headless --import`.
+
+Para registrar a demonstração com as ferramentas em câmera lenta, rode `godot --headless --fixed-fps 60 -- --test --porto --frames --gestos`. Os 324 registros de desenho `gesto000` a `gesto323` e as poses `rumo00` a `rumo71` ficam em `user://`. A sequência inclui a caminhada, os dois pacotes de sementes e uma inspeção da enxada nas oito direções.
 
 ## 0.5.4 • Clima, chuva e efeitos sazonais
 
